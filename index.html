@@ -1,603 +1,269 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>PharmaBio – Dược lý học, Thuốc & Kháng sinh – Vi sinh vật</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/icon.svg">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dr. Fox Da Liễu — Hệ Thống Học & Ôn Tập Lâm Sàng</title>
+  <link rel="icon" type="image/png" href="assets/mascot/dr_fox_teaching.png" />
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- ===== Thanh điều hướng nổi, có thể thu gọn ===== -->
-  <aside id="dock" class="dock" aria-label="Điều hướng">
-    <div class="dock-brand" id="dockBrand"><span class="brand-ico">⚕️</span> <span>PharmaBio</span></div>
 
-    <!-- Phân hệ 1: Antibiotic (Có thu gọn / mở rộng) -->
-    <div class="dock-section" id="dockSectionAntibio">
-      <button class="dock-section-head" id="toggleAntibio" title="Thu gọn / Mở rộng Kháng sinh & Vi sinh">
-        <span class="dsh-left"><span class="ico">🧫</span><span class="dsh-title">Kháng sinh & Vi sinh</span></span>
-        <span class="dock-caret">▾</span>
+  <!-- Floating Restore Button when in Zen Fullscreen Mode -->
+  <button class="zen-restore-btn" onclick="window.toggleZenMode()" title="Hiện lại thanh điều hướng (Phím tắt: Esc)">
+    <span>🦊 Hiện thanh điều hướng</span>
+  </button>
+
+  <!-- DYNAMIC TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn-sidebar-toggle" onclick="window.toggleSidebar()" title="Thu gọn / Mở rộng danh mục bài giảng">
+        ☰
       </button>
-      <div class="dock-section-body">
-        <nav id="nav-antibio" class="nav-module">
-          <a href="#home" data-page="home"><span class="ico">🏠</span><span class="lbl">Trang chủ</span></a>
-          <a href="#antibiotics" data-page="antibiotics"><span class="ico">💊</span><span class="lbl">Kháng sinh</span></a>
-          <a href="#microbes" data-page="microbes"><span class="ico">🦠</span><span class="lbl">Vi sinh vật</span></a>
-          <a href="#guidelines" data-page="guidelines"><span class="ico">🧭</span><span class="lbl">Phác đồ & MIC</span></a>
-          <a href="#spectrum" data-page="spectrum"><span class="ico">📊</span><span class="lbl">Phổ tác dụng</span></a>
-          <a href="#mindmap" data-page="mindmap"><span class="ico">🧠</span><span class="lbl">Mind map</span></a>
-          <a href="#flashcards" data-page="flashcards"><span class="ico">🗂️</span><span class="lbl">Flashcard</span></a>
-          <a href="#quiz" data-page="quiz"><span class="ico">📝</span><span class="lbl">Ôn luyện</span></a>
-          <a href="#cases" data-page="cases"><span class="ico">🩺</span><span class="lbl">Ca lâm sàng</span></a>
-          <a href="#compare" data-page="compare"><span class="ico">⚖️</span><span class="lbl">So sánh</span></a>
-          <a href="#progress" data-page="progress"><span class="ico">📈</span><span class="lbl">Tiến độ</span></a>
-        </nav>
-      </div>
-    </div>
 
-    <!-- Phân hệ 2: DƯỢC LÝ (TÁCH RIÊNG HOÀN TOÀN KHÔNG NẰM TRONG TAB ANTIBIOTIC, có thu gọn / mở rộng) -->
-    <div class="dock-section" id="dockSectionDuocly">
-      <button class="dock-section-head" id="toggleDuocly" title="Thu gọn / Mở rộng Dược lý học & Thuốc">
-        <span class="dsh-left"><span class="ico">📚</span><span class="dsh-title">Dược lý học</span></span>
-        <span class="dock-caret">▾</span>
-      </button>
-      <div class="dock-section-body">
-        <nav id="nav-duocly" class="nav-module">
-          <a href="#duocly-home" data-page="duocly-home"><span class="ico">🏠</span><span class="lbl">Trang chủ Dược lý</span></a>
-          <a href="#duocly-drugs" data-page="duocly-drugs"><span class="ico">💊</span><span class="lbl">Tra cứu Thuốc</span></a>
-          <a href="#duocly-review" data-page="duocly-review"><span class="ico">📖</span><span class="lbl">Ôn tập Lý thuyết</span></a>
-          <a href="#duocly-quiz" data-page="duocly-quiz"><span class="ico">📝</span><span class="lbl">Trắc nghiệm</span></a>
-          <a href="#duocly-mindmap" data-page="duocly-mindmap"><span class="ico">🧠</span><span class="lbl">Mind map Dược lý</span></a>
-          <a href="#duocly-flashcards" data-page="duocly-flashcards"><span class="ico">🗂️</span><span class="lbl">Flashcard</span></a>
-          <a href="#duocly-compare" data-page="duocly-compare"><span class="ico">⚖️</span><span class="lbl">So sánh Thuốc</span></a>
-          <a href="#duocly-tools" data-page="duocly-tools"><span class="ico">⚡</span><span class="lbl">Tương tác & Liều PK</span></a>
-          <a href="#duocly-progress" data-page="duocly-progress"><span class="ico">📈</span><span class="lbl">Tiến độ Dược lý</span></a>
-        </nav>
-      </div>
-    </div>
+      <!-- Clean Brand Logo + Hover Info Popover -->
+      <div class="brand-logo-wrap">
+        <div class="brand-logo" onclick="window.switchMode('dashboard')">
+          <img class="brand-mascot-avatar" src="assets/mascot/dr_fox_teaching.png" alt="Dr. Fox Mascot" />
+          <span class="brand-title-clean">Dr. Fox Da Liễu</span>
+        </div>
 
-    <div class="dock-tools">
-      <a href="https://docs.google.com/forms/d/e/1FAIpQLSeRGjlqZWlgpDHU_h2enAP6H01OwJct1W7kMplCQ61PKQ5VcA/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer" class="dock-btn" title="Gửi đóng góp, phản hồi & báo lỗi"><span class="ico">✍️</span><span class="lbl">Góp ý / Báo lỗi</span></a>
-      <button id="themeToggle" class="dock-btn" title="Giao diện / Theme"><span class="ico">🎨</span><span class="lbl">Giao diện</span></button>
-      <button id="dockCollapse" class="dock-btn" title="Thu gọn thanh điều hướng"><span class="ico">⮜</span><span class="lbl">Thu gọn</span></button>
-    </div>
-  </aside>
-  <button id="dockFab" class="fab" title="Mở thanh điều hướng" aria-label="Mở menu">☰</button>
-
-  <div id="themePanel" class="theme-panel" hidden>
-    <h4>Giao diện</h4>
-    <div class="presets">
-      <button class="preset" data-preset="light">☀️ Sáng</button>
-      <button class="preset" data-preset="dark">🌙 Tối</button>
-      <button class="preset" data-preset="custom">🎨 Tùy chỉnh</button>
-    </div>
-    <div id="customFields" class="custom-fields" hidden>
-      <p class="muted small">Dán mã màu HEX (vd: #0b7a75). Tự động lưu.</p>
-      <label>Nền <span class="swatch" data-for="bg"></span><input data-key="bg" placeholder="#f5f8fb" maxlength="7"></label>
-      <label>Chữ <span class="swatch" data-for="fg"></span><input data-key="fg" placeholder="#1c2733" maxlength="7"></label>
-      <label>Thẻ / khung <span class="swatch" data-for="card"></span><input data-key="card" placeholder="#ffffff" maxlength="7"></label>
-      <label>Màu chủ đạo <span class="swatch" data-for="primary"></span><input data-key="primary" placeholder="#0b7a75" maxlength="7"></label>
-      <button id="themeReset" class="btn small-btn">Đặt lại</button>
-    </div>
-  </div>
-
-  <main>
-    <!-- Thanh chuyển đổi Phân hệ cấp cao nhất: Antibiotic vs Dược lý -->
-    <header class="top-module-bar">
-      <div class="top-module-tabs">
-        <button class="top-tab active" data-mod="antibio" title="Chuyển sang Phân hệ Kháng sinh & Vi sinh">
-          <span class="t-ico">🧫</span>
-          <div>
-            <span class="t-title">Kháng sinh & Vi sinh</span>
-            <span class="t-sub">AntiBio · IDSA · EUCAST · WHO</span>
+        <!-- Hidden by default; appears smoothly on mouse hover -->
+        <div class="brand-hover-card">
+          <div class="brand-hover-header">
+            <img src="assets/mascot/dr_fox_tip.png" alt="Dr. Fox" />
+            <div>
+              <div class="brand-hover-title">Hệ Thống Học &amp; Ôn Tập Da Liễu</div>
+              <div class="brand-hover-badge">Chương trình Y5 &amp; Sau đại học (BSNT, CKI, CKII)</div>
+            </div>
           </div>
-        </button>
-        <button class="top-tab" data-mod="duocly" title="Chuyển sang Phân hệ Dược lý học & Thuốc">
-          <span class="t-ico">📚</span>
-          <div>
-            <span class="t-title">Dược lý học</span>
-            <span class="t-sub">Thuốc · Trắc nghiệm · 22 Bài giảng & Sách ĐHYD</span>
-          </div>
-        </button>
-      </div>
-    </header>
-
-    <!-- Trang chủ Antibiotic -->
-    <section class="page" id="page-home">
-      <div class="hero">
-        <h1>Học & tra cứu Kháng sinh – Vi sinh vật gây bệnh</h1>
-        <p class="muted">Tích hợp Giáo trình Vi Sinh Học (Bộ Y tế), Phác đồ IDSA 2024, Breakpoint EUCAST v16.1, WHO BPPL 2024 & Chiến lược 1121/QĐ-TTg</p>
-        <input id="globalSearch" type="search" placeholder="Vd: meropenem, KPC, NDM, CRAB, thương hàn, Widal, giang mai...">
-        <div id="globalResults" class="results"></div>
-      </div>
-      <div id="todayBox" class="today"></div>
-      <div class="cards">
-        <a class="card" href="#duocly-home" data-mod="duocly"><h3>📚 Sang Phân hệ Dược lý</h3><p id="countDrug" class="muted">23 thuốc · 60 câu trắc nghiệm</p></a>
-        <a class="card" href="#antibiotics"><h3>💊 Kháng sinh</h3><p id="countAb" class="muted">0</p></a>
-        <a class="card" href="#microbes"><h3>🦠 Vi sinh vật</h3><p id="countMo" class="muted">0</p></a>
-        <a class="card" href="#guidelines"><h3>🧭 Phác đồ & MIC</h3><p class="muted">IDSA 2024 · EUCAST v16.1 · WHO</p></a>
-        <a class="card" href="#spectrum"><h3>📊 Phổ tác dụng</h3><p class="muted">Ma trận kháng sinh × vi khuẩn</p></a>
-        <a class="card" href="#mindmap"><h3>🧠 Mind map</h3><p id="countMm" class="muted">Sơ đồ hệ thống hóa</p></a>
-        <a class="card" href="#flashcards"><h3>🗂️ Flashcard</h3><p id="countFc" class="muted">0</p></a>
-        <a class="card" href="#quiz"><h3>📝 Ôn luyện</h3><p id="countQz" class="muted">0</p></a>
-        <a class="card" href="#cases"><h3>🩺 Ca lâm sàng</h3><p id="countCase" class="muted">0</p></a>
-      </div>
-    </section>
-
-    <!-- ==================== PHÂN HỆ DƯỢC LÝ (TÁCH RIÊNG HOÀN TOÀN KHÔNG NẰM TRONG TAB ANTIBIOTIC) ==================== -->
-
-    <!-- 1. Trang chủ Dược lý -->
-    <section class="page" id="page-duocly-home">
-      <div class="hero">
-        <h1>📚 Dược lý học & Thuốc</h1>
-        <p class="muted">Hệ thống học tập, tra cứu, sơ đồ tư duy, ôn tập lý thuyết & luyện trắc nghiệm phân hóa Sách ĐHYD / Katzung & 22 Slide bài giảng</p>
-        <input id="duoclyGlobalSearch" type="search" placeholder="🔍 Tìm nhanh: tên thuốc, cơ chế, thụ thể, bài giảng, ngộ độc, liều dùng...">
-        <div id="duoclyGlobalResults" class="results"></div>
-      </div>
-      <div class="today">
-        <a class="pill" href="#duocly-review">📖 Ôn tập Lý thuyết (Sách & Slide)</a>
-        <a class="pill" href="#duocly-quiz">📝 Làm trắc nghiệm có chọn nguồn đề</a>
-        <a class="pill" href="#duocly-tools">⚡ Kiểm tra tương tác thuốc & Tính liều PK</a>
-        <a class="pill" href="#duocly-mindmap">🧠 Sơ đồ tư duy tương tác</a>
-      </div>
-      <div class="cards">
-        <a class="card" href="#duocly-drugs"><h3>💊 Tra cứu Thuốc</h3><p id="dlCountDrug" class="muted">23 thuốc chuẩn hóa</p></a>
-        <a class="card" href="#duocly-review"><h3>📖 Ôn tập Lý thuyết</h3><p id="dlCountReview" class="muted">Theo Sách & Slide (chế độ Mix)</p></a>
-        <a class="card" href="#duocly-quiz"><h3>📝 Trắc nghiệm</h3><p id="dlCountQuiz" class="muted">60 câu trắc nghiệm chọn nguồn</p></a>
-        <a class="card" href="#duocly-tools"><h3>⚡ Tương tác & Liều PK</h3><p class="muted">Tra cứu DDI & Tính Clcr, liều nạp/duy trì</p></a>
-        <a class="card" href="#duocly-mindmap"><h3>🧠 Sơ đồ tư duy</h3><p id="dlCountMm" class="muted">4 sơ đồ tư duy</p></a>
-        <a class="card" href="#duocly-flashcards"><h3>🗂️ Flashcard Dược lý</h3><p id="dlCountFc" class="muted">12 thẻ ghi nhớ</p></a>
-        <a class="card" href="#duocly-compare"><h3>⚖️ So sánh Thuốc</h3><p class="muted">So sánh đối đầu đa thuốc</p></a>
-        <a class="card" href="#duocly-progress"><h3>📈 Tiến độ Dược lý</h3><p class="muted">Kết quả học tập & độ chính xác</p></a>
-      </div>
-    </section>
-
-    <!-- 2. Tra cứu Thuốc Dược lý -->
-    <section class="page" id="page-duocly-drugs">
-      <h2>💊 Danh mục & Tra cứu Thuốc Dược lý</h2>
-      <div class="toolbar">
-        <input id="dlSearch" type="search" placeholder="🔍 Tìm theo tên thuốc, biệt dược, nhóm dược lý, cơ chế thụ thể, chỉ định...">
-        <select id="dlSystemFilter"><option value="">Tất cả hệ cơ quan / chuyên khoa</option></select>
-        <label class="check"><input type="checkbox" id="dlStarOnly"> ⭐ Đã đánh dấu</label>
-        <a class="btn small-btn ghost" href="#duocly-compare">⚖️ Mở bảng so sánh thuốc</a>
-      </div>
-      <div id="dlDrugList" class="grid"></div>
-    </section>
-
-    <!-- 3. Ôn tập Lý thuyết Dược lý (Tách riêng biệt theo Sách, Slide & Mix) -->
-    <section class="page" id="page-duocly-review">
-      <h2>📖 Ôn tập Lý thuyết Dược lý học</h2>
-      <div class="toolbar">
-        <select id="dlRevSource">
-          <option value="mix">🔀 Nguồn: Chế độ Mix (Cả Sách & Slide)</option>
-          <option value="book">📖 Nguồn: Theo Sách (ĐHYD & Katzung)</option>
-          <option value="slide">📑 Nguồn: Theo Slide (22 Chuyên đề Bài giảng)</option>
-        </select>
-        <select id="dlRevTopic"><option value="">Tất cả chuyên đề ôn tập</option></select>
-        <input id="dlRevSearch" type="search" placeholder="🔍 Tìm kiếm: thụ thể, cơ chế, bảng đối chiếu, mẹo nhớ...">
-      </div>
-      <div id="dlRevContent"></div>
-    </section>
-
-    <!-- 4. Trắc nghiệm Dược lý học (Tách riêng biệt theo Sách, Slide & Mix) -->
-    <section class="page" id="page-duocly-quiz">
-      <h2>📝 Trắc nghiệm Luyện thi Dược lý học</h2>
-      <div class="toolbar">
-        <select id="dlQuizSource">
-          <option value="mix">🔀 Nguồn đề: Mix (Cả Sách & Slide)</option>
-          <option value="book">📖 Nguồn đề: Theo Sách ĐHYD & Katzung</option>
-          <option value="slide">📑 Nguồn đề: Theo 22 Slide bài giảng</option>
-        </select>
-        <select id="dlQuizMode">
-          <option value="practice">Luyện tập (hiện đáp án & giải thích ngay)</option>
-          <option value="exam">Thi thử tính giờ (Format đề thi ĐHYD)</option>
-          <option value="wrong">Ôn câu làm sai</option>
-          <option value="starred">Câu đã đánh dấu ⭐</option>
-        </select>
-        <select id="dlQuizTopic"><option value="">Tất cả chuyên đề</option></select>
-        <input id="dlQuizCount" type="number" min="1" placeholder="Số câu" class="num">
-        <input id="dlQuizMinutes" type="number" min="1" value="20" class="num" title="Số phút" hidden>
-        <button id="dlQuizStart" class="btn">Bắt đầu làm bài</button>
-      </div>
-      <div id="dlQuizBox" class="quiz-box"><p class="muted">Chọn nguồn đề, chuyên đề hoặc chế độ rồi bấm Bắt đầu làm bài.</p></div>
-    </section>
-
-    <!-- 5. Mind map Dược lý -->
-    <section class="page" id="page-duocly-mindmap">
-      <h2>🧠 Sơ đồ tư duy (Mind Map) Dược lý học</h2>
-      <div class="toolbar">
-        <select id="dlMmSelect" title="Chọn sơ đồ tư duy Dược lý"></select>
-        <button class="btn small-btn" id="dlMmOpenFull">⛶ Mở trong trình chiếu toàn màn hình</button>
-      </div>
-      <div class="panel" style="margin-top:12px" id="dlMmPreview"></div>
-    </section>
-
-    <!-- 6. Flashcard Dược lý -->
-    <section class="page" id="page-duocly-flashcards">
-      <h2>🗂️ Flashcard Dược lý (Lặp lại ngắt quãng SRS)</h2>
-      <p id="dlFcInfo" class="muted"></p>
-      <div id="dlFcBox"></div>
-    </section>
-
-    <!-- 7. So sánh Thuốc Dược lý -->
-    <section class="page" id="page-duocly-compare">
-      <h2>⚖️ So sánh Thuốc Dược lý đối đầu</h2>
-      <div class="toolbar">
-        <select id="dlCmpAdd"><option value="">＋ Thêm thuốc dược lý để so sánh (tối đa 4)</option></select>
-        <button id="dlCmpClear" class="btn small-btn">Xóa hết</button>
-      </div>
-      <div class="table-wrap"><div id="dlCmpTable"></div></div>
-    </section>
-
-    <!-- 8. Công cụ Dược lý Lâm sàng: Tương tác thuốc & Tính toán Dược động học -->
-    <section class="page" id="page-duocly-tools">
-      <h2>⚡ Công cụ Dược lý Lâm sàng</h2>
-      <div class="tools-subnav">
-        <button class="tool-tab-btn active" id="btnToolDdi" data-tool="ddi">⚠️ Kiểm tra Tương tác Thuốc (DDI)</button>
-        <button class="tool-tab-btn" id="btnToolPk" data-tool="pk">🧮 Tính Dược động học & Liều (PK Calculator)</button>
-      </div>
-
-      <!-- Tab 1: Tra cứu tương tác thuốc -->
-      <div id="panelToolDdi" class="tool-panel">
-        <h3>⚠️ Tra cứu & Kiểm tra Tương tác Thuốc đối đầu</h3>
-        <p class="muted">Chọn 2 thuốc bất kỳ để phân tích cơ chế tương tác, phân loại mức độ nguy cơ và hướng dẫn xử trí lâm sàng theo hướng dẫn Dược thư Quốc gia & ĐHYD.</p>
-        <div class="calc-grid">
-          <div class="calc-field">
-            <label>Thuốc thứ nhất (Thuốc A)</label>
-            <select id="ddiDrug1"><option value="">-- Chọn thuốc A --</option></select>
-          </div>
-          <div class="calc-field">
-            <label>Thuốc thứ hai (Thuốc B)</label>
-            <select id="ddiDrug2"><option value="">-- Chọn thuốc B --</option></select>
+          <div class="brand-hover-body">
+            <div>🏛️ <strong>Đơn vị:</strong> Bộ môn Da liễu – ĐH Khoa học Sức khỏe, ĐHQG-HCM &amp; BV Da Liễu TP.HCM</div>
+            <div>📚 <strong>Học liệu:</strong> 9 Chuyên đề • 411 Slide gốc • 429 Ảnh lâm sàng • 254 Flashcards</div>
+            <div style="margin-top:4px;font-size:0.72rem;color:var(--primary);font-weight:700;">👆 Bấm vào logo để về Trang Tổng Quan</div>
           </div>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-          <button id="btnCheckDdi" class="btn">Kiểm tra tương tác</button>
-          <button id="btnPresetDdi" class="btn ghost">Xem các cặp tương tác kinh điển</button>
-        </div>
-        <div id="ddiResultArea"></div>
       </div>
+    </div>
 
-      <!-- Tab 2: PK Calculator -->
-      <div id="panelToolPk" class="tool-panel" hidden>
-        <h3>🧮 Tính toán Dược động học Lâm sàng & Hiệu chỉnh liều</h3>
-        <p class="muted">Tính độ thanh thải Creatinine ($Cl_{cr}$) theo công thức Cockcroft-Gault và xác định liều nạp/duy trì cho thuốc có phạm vi trị liệu hẹp.</p>
-        <div class="calc-grid">
-          <div class="calc-field">
-            <label>Giới tính</label>
-            <select id="pkGender">
-              <option value="male">Nam</option>
-              <option value="female">Nữ (hệ số 0.85)</option>
-            </select>
+    <!-- Center Mode Switcher with clean spacing between buttons & Theme-Synced Scroll Arrows -->
+    <div class="mode-nav-wrapper" id="mode-nav-wrapper">
+      <button class="mode-nav-arrow mode-nav-arrow-left" id="mode-nav-left" onclick="window.scrollModeNav(-1)" title="Trượt thanh điều hướng sang trái">
+        &#10094;
+      </button>
+      <nav class="mode-nav" id="mode-nav" aria-label="Chế độ học tập" onscroll="window.updateModeNavArrows && window.updateModeNavArrows()">
+        <button class="mode-btn" data-mode="dashboard" onclick="window.switchMode('dashboard')" title="Bảng điều khiển & Tổng quan 9 chuyên đề">
+          <span>🏠</span>
+          <span class="mode-label">Tổng quan</span>
+        </button>
+        <button class="mode-btn active" data-mode="classroom" onclick="window.switchMode('classroom')" title="Phòng học ảo từng Slide cùng Bác sĩ Cáo">
+          <span>🦊</span>
+          <span class="mode-label">Phòng học Dr. Fox</span>
+          <span class="mode-count-pill">411</span>
+        </button>
+        <button class="mode-btn" data-mode="reader" onclick="window.switchMode('reader')" title="Đọc giáo trình chuyên sâu toàn văn">
+          <span>📖</span>
+          <span class="mode-label">Giáo trình</span>
+        </button>
+        <button class="mode-btn" data-mode="flashcards" onclick="window.switchMode('flashcards')" title="Luyện tập 254 thẻ Flashcard lật 3D">
+          <span>🗂️</span>
+          <span class="mode-label">Flashcard</span>
+          <span class="mode-count-pill">254</span>
+        </button>
+        <button class="mode-btn" data-mode="quiz" onclick="window.switchMode('quiz')" title="Phòng Ôn tập Trắc nghiệm Tức thì, Thi thử tính giờ & Ngân hàng 270 câu hỏi">
+          <span>📝</span>
+          <span class="mode-label">Trắc nghiệm</span>
+          <span class="mode-count-pill">270</span>
+        </button>
+        <button class="mode-btn" data-mode="cases" onclick="window.switchMode('cases')" title="27 Tình huống lâm sàng & 90 Nguyên lý vàng">
+          <span>🩺</span>
+          <span class="mode-label">Ca lâm sàng</span>
+          <span class="mode-count-pill">27</span>
+        </button>
+        <button class="mode-btn" data-mode="search" onclick="window.switchMode('search')" title="Tra cứu nhanh, Atlas 429 ảnh & Sổ tay">
+          <span>🔍</span>
+          <span class="mode-label">Tra cứu &amp; Atlas</span>
+          <span class="mode-count-pill">429</span>
+        </button>
+      </nav>
+      <button class="mode-nav-arrow mode-nav-arrow-right" id="mode-nav-right" onclick="window.scrollModeNav(1)" title="Trượt thanh điều hướng sang phải">
+        &#10095;
+      </button>
+    </div>
+
+    <!-- Right Compact Controls + Mini Theme Popover -->
+    <div class="topbar-right">
+      <div class="theme-popover-container" id="theme-popover-container">
+        <button class="tool-btn btn-theme-trigger" id="btn-theme-trigger" onclick="window.toggleThemePopover(event)" title="Mở ô tùy chỉnh Giao diện, Bảng màu Color Hunt & Cỡ chữ ngay tại đây">
+          <span>🎨</span>
+          <span class="btn-label">Giao diện</span>
+          <span id="active-palette-swatches" class="mini-swatch-group"></span>
+        </button>
+
+        <!-- MINI FLOATING THEME & FONT POPOVER (Opens inline on current screen) -->
+        <div id="theme-mini-popover" class="theme-mini-popover" onclick="event.stopPropagation()">
+          <div class="popover-header">
+            <span class="popover-title">🎨 Tùy chỉnh Giao diện &amp; Hiển thị</span>
+            <button class="popover-close-btn" onclick="window.closeThemePopover()">✕</button>
           </div>
-          <div class="calc-field">
-            <label>Tuổi (năm)</label>
-            <input type="number" id="pkAge" value="65" min="18" max="120">
+
+          <!-- Section 1: Dark Mode & Font Size -->
+          <div class="popover-section">
+            <div class="popover-row">
+              <span class="popover-label">Chế độ nền:</span>
+              <button id="btn-dark-mode" class="popover-action-btn" onclick="window.ThemeEngine.toggleDarkMode()">
+                <span class="nav-icon">🌙</span>
+                <span class="btn-label">Chế độ Tối</span>
+              </button>
+            </div>
+            <div class="popover-row" style="margin-top:10px;">
+              <span class="popover-label">Cỡ chữ bài giảng:</span>
+              <div class="font-size-control-group">
+                <button class="font-ctrl-btn" onclick="window.ThemeEngine.changeFontSize(-1)" title="Giảm cỡ chữ">A-</button>
+                <span id="popover-font-size-val" class="font-size-val">16px</span>
+                <button class="font-ctrl-btn" onclick="window.ThemeEngine.changeFontSize(1)" title="Tăng cỡ chữ">A+</button>
+                <button class="font-ctrl-btn font-reset-btn" onclick="window.ThemeEngine.resetFontSize()" title="Về cỡ chữ chuẩn 16px">Chuẩn</button>
+              </div>
+            </div>
           </div>
-          <div class="calc-field">
-            <label>Cân nặng thực tế (kg)</label>
-            <input type="number" id="pkWeight" value="60" min="20" max="250">
+
+          <!-- Section 2: Random Color Hunt Button -->
+          <div class="popover-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span class="popover-label">Bảng màu Color Hunt:</span>
+              <button class="btn-random-hunt-mini" onclick="window.ThemeEngine.randomize()">
+                🎲 Đổi màu ngẫu nhiên
+              </button>
+            </div>
+            <div id="popover-palette-grid" class="popover-palette-grid">
+              <!-- Populated by js/themes.js -->
+            </div>
           </div>
-          <div class="calc-field">
-            <label>Creatinine huyết thanh (Scr)</label>
-            <div style="display:flex;gap:6px">
-              <input type="number" id="pkScr" value="1.2" step="0.1" min="0.1">
-              <select id="pkScrUnit" style="width:110px">
-                <option value="mgdl">mg/dL</option>
-                <option value="umol">μmol/L</option>
-              </select>
+
+          <!-- Section 3: Custom Color Pickers -->
+          <div class="popover-section" style="border-bottom:none;padding-bottom:2px;">
+            <div class="popover-row">
+              <span class="popover-label">Tự chọn màu:</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label class="mini-color-label" title="Màu chủ đạo">
+                  <span>Chính</span>
+                  <input type="color" id="mini-custom-primary" value="#0d9488" onchange="window.applyMiniCustomColors()" />
+                </label>
+                <label class="mini-color-label" title="Màu nhấn">
+                  <span>Nhấn</span>
+                  <input type="color" id="mini-custom-accent" value="#0284c7" onchange="window.applyMiniCustomColors()" />
+                </label>
+              </div>
             </div>
           </div>
         </div>
-        <div class="calc-grid" style="margin-top:10px">
-          <div class="calc-field">
-            <label>Chọn thuốc để xem gợi ý liều chuyên biệt</label>
-            <select id="pkDrug">
-              <option value="none">-- Chỉ tính Clcr chung --</option>
-              <option value="digoxin">Digoxin (suy tim / rung nhĩ - mục tiêu 0.5-0.9 ng/mL)</option>
-              <option value="gentamicin">Gentamicin / Tobramycin (Aminoglycoside - lọc cầu thận)</option>
-              <option value="vancomycin">Vancomycin (Glycopeptide - mục tiêu AUC/MIC 400-600)</option>
-            </select>
-          </div>
-        </div>
-        <button id="btnCalcPk" class="btn" style="margin-top:8px">Tính toán kết quả</button>
-        <div id="pkResultArea"></div>
-      </div>
-    </section>
-
-    <!-- 9. Tiến độ Dược lý -->
-    <section class="page" id="page-duocly-progress">
-      <h2>📈 Tiến độ & Kết quả học Dược lý</h2>
-      <div id="dlProgressBox"></div>
-    </section>
-
-    <!-- Kháng sinh -->
-    <section class="page" id="page-antibiotics">
-      <h2>💊 Kháng sinh & Liều điều trị (EUCAST v16.1 / IDSA 2024)</h2>
-      <div class="toolbar">
-        <input id="abSearch" type="search" placeholder="Tìm theo tên, biệt dược, nhóm, cơ chế, chỉ định...">
-        <select id="abClass"><option value="">Tất cả nhóm</option></select>
-        <select id="abAware">
-          <option value="">Tất cả nhóm WHO AWaRe</option>
-          <option value="Access">🟢 Access (Tiếp cận)</option>
-          <option value="Watch">🟡 Watch (Theo dõi)</option>
-          <option value="Reserve">🔴 Reserve (Dự trữ)</option>
-        </select>
-        <label class="check"><input type="checkbox" id="abStar"> ⭐ Đã đánh dấu</label>
-      </div>
-      <div id="abList" class="grid"></div>
-    </section>
-
-    <!-- Vi sinh vật -->
-    <section class="page" id="page-microbes">
-      <h2>🦠 Vi sinh vật gây bệnh (Giáo trình Bộ Y tế & WHO BPPL 2024)</h2>
-      <div class="toolbar">
-        <input id="moSearch" type="search" placeholder="Tìm theo tên, bệnh, độc tố, xét nghiệm (Widal, ASO, VDRL)...">
-        <select id="moGram"><option value="">Tất cả (Gram / Nhuộm)</option></select>
-        <select id="moPriority"><option value="">Tất cả mức ưu tiên WHO</option></select>
-        <label class="check"><input type="checkbox" id="moStar"> ⭐ Đã đánh dấu</label>
-      </div>
-      <div id="moList" class="grid"></div>
-    </section>
-
-    <!-- Phác đồ IDSA 2024, EUCAST v16.1 Breakpoints & WHO/VN 1121 -->
-    <section class="page" id="page-guidelines">
-      <h2>🧭 Phác đồ điều trị Đa kháng (IDSA 2024), Breakpoint (EUCAST v16.1) & Chiến lược WHO / VN</h2>
-      <div class="subtabs" id="glTabs">
-        <button class="subtab active" data-gl="idsa">🏥 Phác đồ & Liều IDSA 2024</button>
-        <button class="subtab" data-gl="eucast">🔬 Phiên giải MIC / Đĩa giấy EUCAST v16.1</button>
-        <button class="subtab" data-gl="who">🌍 WHO BPPL 2024 & Chiến lược 1121/QĐ-TTg</button>
       </div>
 
-      <!-- Sub-panel 1: IDSA 2024 -->
-      <div id="gl-idsa" class="gl-pane">
-        <div class="toolbar">
-          <select id="idsaGroup"><option value="">Tất cả 6 nhóm vi khuẩn Gram âm đa kháng (IDSA 2024)</option></select>
-          <input id="idsaSearch" type="search" placeholder="Tìm hội chứng, cơ chế (KPC, NDM, OXA-48, CRAB, S. maltophilia)...">
-        </div>
-        <div id="idsaList"></div>
-        <h3 style="margin-top:28px">💉 Bảng 1 (IDSA 2024): Liều dùng & Thời gian truyền kháng sinh ở người lớn (chức năng thận bình thường)</h3>
-        <div class="toolbar">
-          <input id="doseSearch" type="search" placeholder="Lọc nhanh tên thuốc hoặc tác nhân đích (vd: sulbactam, cefiderocol, vaborbactam)...">
-        </div>
-        <div class="table-wrap"><div id="doseTable"></div></div>
-      </div>
-
-      <!-- Sub-panel 2: EUCAST v16.1 Breakpoints & Interpreter -->
-      <div id="gl-eucast" class="gl-pane" hidden>
-        <div class="panel">
-          <h3>🧪 Công cụ Phiên giải nhanh MIC (mg/L) & Đường kính vòng vô khuẩn (mm) theo EUCAST v16.1</h3>
-          <p class="muted small">Lưu ý định nghĩa EUCAST: <b>S</b> = Nhạy cảm với liều chuẩn · <b>I</b> = Nhạy cảm khi tăng phơi nhiễm (bắt buộc dùng Liều cao / truyền kéo dài) · <b>R</b> = Đề kháng · <b>ATU</b> = Vùng không chắc chắn kỹ thuật. Khi <code>S ≤ 0.001 mg/L</code>, chủng nhạy luôn trả kết quả <b>I</b>.</p>
-          <div class="toolbar" style="margin-top:10px;margin-bottom:8px">
-            <select id="bpCalcGroup"></select>
-            <select id="bpCalcDrug"></select>
-            <input id="bpCalcMic" type="number" step="any" min="0" placeholder="Nhập MIC (mg/L)" class="num" style="width:155px">
-            <input id="bpCalcZone" type="number" step="1" min="0" placeholder="Hoặc Vòng (mm)" class="num" style="width:155px">
-          </div>
-          <div id="bpCalcResult"></div>
-        </div>
-
-        <h3>📋 Bảng tra cứu Breakpoint EUCAST v16.1 (2026) đối chiếu CLSI 2024</h3>
-        <div class="toolbar">
-          <select id="bpFilterGroup"><option value="">Tất cả nhóm vi khuẩn</option></select>
-          <input id="bpFilterSearch" type="search" placeholder="Tìm tên kháng sinh hoặc ghi chú...">
-        </div>
-        <div class="table-wrap"><div id="bpTable"></div></div>
-      </div>
-
-      <!-- Sub-panel 3: WHO BPPL 2024 & VN 1121/QĐ-TTg -->
-      <div id="gl-who" class="gl-pane" hidden>
-        <div id="whoBox"></div>
-      </div>
-    </section>
-
-    <!-- Phổ tác dụng -->
-    <section class="page" id="page-spectrum">
-      <div class="sp-header">
-        <div>
-          <h2>📊 Phổ tác dụng theo Nhóm kháng sinh</h2>
-          <p class="muted small">Phân loại theo họ/nhóm kháng sinh · Bấm tiêu đề nhóm để thu/mở · Bấm vào ô S / I / R hoặc tên thuốc/vi khuẩn để xem chi tiết.</p>
-        </div>
-        <div class="sp-view-switch">
-          <button class="subtab active" id="spModeMatrix" title="Xem bảng ma trận nhóm theo họ kháng sinh">📊 Bảng ma trận</button>
-          <button class="subtab" id="spModeCards" title="Xem dạng thẻ phân loại theo nhóm kháng sinh">🗂️ Thẻ theo nhóm</button>
-        </div>
-      </div>
-
-      <div class="toolbar sp-toolbar">
-        <input id="spSearch" type="search" placeholder="🔍 Tìm nhanh kháng sinh, nhóm thuốc hoặc vi khuẩn (vd: meropenem, cephalosporin, E. coli, MRSA)...">
-        <select id="spClass"><option value="">Tất cả họ / nhóm kháng sinh</option></select>
-        <select id="spGram"><option value="">Tất cả nhóm vi khuẩn</option></select>
-        <select id="spAct">
-          <option value="">Hiển thị: Tất cả mức độ</option>
-          <option value="S">Chỉ kháng sinh có S (Nhạy cảm)</option>
-          <option value="SI">Kháng sinh có S hoặc I</option>
-        </select>
-        <button class="btn small-btn ghost" id="spExpandAll" title="Mở tất cả nhóm kháng sinh">📂 Mở hết nhóm</button>
-        <button class="btn small-btn ghost" id="spCollapseAll" title="Thu gọn các nhóm kháng sinh">📁 Thu gọn nhóm</button>
-      </div>
-
-      <!-- Thanh chọn nhanh theo Họ kháng sinh -->
-      <div id="spClassPills" class="sp-pills"></div>
-
-      <div class="sp-meta-bar">
-        <div class="legend">
-          <span><span class="cell S">S</span> Nhạy cảm (liều chuẩn)</span>
-          <span><span class="cell I">I</span> Nhạy cảm tăng phơi nhiễm (liều cao) / Thay đổi</span>
-          <span><span class="cell R">R</span> Đề kháng</span>
-          <span><span class="cell N">–</span> Không áp dụng / Không khuyến cáo</span>
-        </div>
-        <div id="spStat" class="muted small"></div>
-      </div>
-
-      <div id="spCellBanner" class="sp-cell-banner" hidden></div>
-      <div class="table-wrap sp-table-wrap" id="spMatrixWrap"><div id="spTable"></div></div>
-      <div id="spCardsWrap" hidden></div>
-    </section>
-
-    <!-- Mind map -->
-    <section class="page" id="page-mindmap">
-      <div class="mm-top">
-        <div class="mm-title-row">
-          <h2>🧠 Sơ đồ tư duy (Mind Map)</h2>
-          <div class="mm-quick-tabs" id="mmQuickTabs"></div>
-        </div>
-        <div class="toolbar mm-toolbar">
-          <select id="mmSelect" title="Chọn sơ đồ tư duy"></select>
-          <button class="btn small-btn" id="mmExpand" title="Mở toàn bộ tất cả các nhánh">📂 Mở toàn bộ</button>
-          <button class="btn small-btn ghost" id="mmStep" title="Mở thêm 1 tầng nhánh tiếp theo">➕ Mở thêm 1 cấp</button>
-          <button class="btn small-btn ghost" id="mmCollapse" title="Đóng lại chỉ giữ các nhánh chính">📁 Thu gọn toàn bộ</button>
-          <button class="btn small-btn ghost" id="mmFit" title="Căn giữa vừa màn hình">🎯 Vừa màn hình</button>
-          <button class="btn small-btn ghost" id="mmZoomIn" title="Phóng to">＋</button>
-          <button class="btn small-btn ghost" id="mmZoomOut" title="Thu nhỏ">－</button>
-          <button class="btn small-btn ghost" id="mmFullscreen" title="Mở rộng toàn màn hình không viền">⛶ Toàn màn hình</button>
-        </div>
-      </div>
-      <div id="mmEditor" class="mm-editor" hidden>
-        <p class="muted small">Mỗi dòng là một nút. Thụt lề bằng 2 dấu cách hoặc Tab để tạo nhánh con. Tự lưu trên máy.</p>
-        <textarea id="mmText" rows="7"></textarea>
-        <button class="btn small-btn" id="mmDraw">Vẽ lại sơ đồ</button>
-      </div>
-      <div id="mmView" class="mm-view">
-        <div class="mm-hint-pill">💡 <b>Bấm vào thẻ</b> có dấu <code>+N</code> để mở nhánh tiếp theo · Bấm thẻ thuốc/vi khuẩn để xem hồ sơ · Kéo & lăn chuột để di chuyển/phóng to</div>
-        <svg id="mmSvg"><g id="mmG"></g></svg>
-        <div id="mmDetail" class="mm-detail" hidden></div>
-      </div>
-    </section>
-
-    <!-- Flashcard -->
-    <section class="page" id="page-flashcards">
-      <h2>🗂️ Flashcard (lặp lại ngắt quãng)</h2>
-      <div class="toolbar">
-        <select id="fcDeck">
-          <option value="all">Tất cả bộ thẻ</option>
-          <option value="dr">Thuốc Dược lý</option>
-          <option value="ab">Kháng sinh</option>
-          <option value="mo">Vi sinh vật</option>
-          <option value="fc">Thẻ chuyên đề (IDSA / EUCAST / WHO / Bộ Y tế)</option>
-          <option value="starred">⭐ Đã đánh dấu</option>
-        </select>
-        <label class="check"><input type="checkbox" id="fcMore"> Gồm cả thẻ chưa đến hạn</label>
-        <button id="fcStart" class="btn">Bắt đầu</button>
-      </div>
-      <p id="fcInfo" class="muted"></p>
-      <div id="fcBox"></div>
-    </section>
-
-    <!-- Ôn luyện -->
-    <section class="page" id="page-quiz">
-      <h2>📝 Ôn luyện & Thi thử</h2>
-      <div class="toolbar">
-        <select id="quizMode">
-          <option value="practice">Luyện tập (đáp án ngay)</option>
-          <option value="exam">Thi thử (tính giờ)</option>
-          <option value="wrong">Ôn câu sai</option>
-          <option value="starred">Câu đã đánh dấu ⭐</option>
-        </select>
-        <select id="quizTopic"><option value="">Tất cả chủ đề</option></select>
-        <input id="quizCount" type="number" min="1" placeholder="Số câu" class="num">
-        <input id="quizMinutes" type="number" min="1" value="15" class="num" title="Số phút" hidden>
-        <button id="quizStart" class="btn">Bắt đầu</button>
-      </div>
-      <div id="quizBox" class="quiz-box"><p class="muted">Chọn chế độ rồi bấm Bắt đầu.</p></div>
-    </section>
-
-    <!-- Ca lâm sàng -->
-    <section class="page" id="page-cases">
-      <h2>🩺 Ca lâm sàng thực hành</h2>
-      <div id="caseList"></div>
-    </section>
-
-    <!-- So sánh -->
-    <section class="page" id="page-compare">
-      <h2>⚖️ So sánh kháng sinh</h2>
-      <div class="toolbar">
-        <select id="cmpAdd"><option value="">＋ Thêm kháng sinh để so sánh (tối đa 4)</option></select>
-        <button id="cmpClear" class="btn small-btn">Xóa hết</button>
-      </div>
-      <div class="table-wrap"><div id="cmpTable"></div></div>
-    </section>
-
-    <!-- Tiến độ -->
-    <section class="page" id="page-progress">
-      <h2>📈 Tiến độ & dữ liệu cá nhân</h2>
-      <div id="progressBox"></div>
-    </section>
-  </main>
-
-  <div id="modal" class="modal" hidden>
-    <div class="modal-content">
-      <button id="modalClose" class="close" aria-label="Đóng">✕</button>
-      <div id="modalBody"></div>
+      <button class="tool-btn" onclick="window.toggleZenMode()" title="Thu gọn thanh điều hướng để tập trung đọc 100% màn hình (Zen Mode)">
+        <span>🧘</span>
+        <span class="btn-label">Thu gọn</span>
+      </button>
     </div>
+  </header>
+
+  <!-- MAIN APPLICATION LAYOUT -->
+  <div class="app-layout">
+
+    <!-- DYNAMIC COLLAPSIBLE LEFT SIDEBAR -->
+    <aside class="sidebar" aria-label="Danh mục 9 chuyên đề bài giảng">
+      <div class="sidebar-progress-box">
+        <div class="progress-row">
+          <span>📈 Tiến độ toàn khóa</span>
+          <span id="global-progress-pct" style="color:var(--primary)">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="global-progress-fill" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div id="global-progress-sub" style="font-size:0.71rem;color:var(--text-muted);margin-top:5px;">
+          0 / 239 đơn vị bài giảng đã học
+        </div>
+      </div>
+
+      <div id="sidebar-lecture-list" class="lecture-nav-list">
+        <!-- Populated dynamically by js/app.js -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-text" style="font-size:0.72rem;color:var(--text-muted);">
+          <div>✅ <strong>Giai đoạn 1:</strong> Bài giảng &amp; Flashcard</div>
+          <div style="color:var(--primary);font-weight:700;">✅ <strong>Giai đoạn 2:</strong> Trắc nghiệm (270 câu)</div>
+        </div>
+        <button class="btn-sidebar-toggle" style="width:32px;height:32px;font-size:0.85rem;" onclick="window.toggleSidebar()" title="Thu gọn / Mở rộng thanh bên">
+          ⇄
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN DYNAMIC WORKSPACE -->
+    <main id="main-workspace" class="main-workspace">
+      <!-- Rendered dynamically by js/app.js -->
+    </main>
+
   </div>
-  <div id="toast" class="toast" hidden></div>
 
-  <!-- Modal / Popup Thông báo Đóng góp & Feedback (Tự động hiện mỗi khi truy cập, reload trang) -->
-  <div id="feedbackPopup" class="modal" hidden>
-    <div class="modal-content feedback-modal-content">
-      <button id="feedbackClose" class="close" aria-label="Đóng thông báo">✕</button>
-      <div class="feedback-banner">
-        <div class="feedback-banner-icon">📢</div>
-        <div>
-          <span class="tag" style="background:#dbeafe;color:#1e40af;font-weight:700">HÒM THƯ ĐÓNG GÓP & FEEDBACK</span>
-          <h2 style="margin:4px 0 0;font-size:1.3rem">Chào mừng bạn đến với PharmaBio!</h2>
-        </div>
+  <!-- FLOATING DR. FOX PEEKING COMPANION WIDGET -->
+  <div class="dr-fox-peeking-widget">
+    <div id="peeking-fox-bubble" class="peeking-bubble">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <strong style="font-size:0.76rem;color:var(--primary);">🦊 Bác sĩ Cáo nhắn nhủ:</strong>
+        <button onclick="document.getElementById('peeking-fox-bubble').classList.remove('visible')" style="border:none;background:transparent;cursor:pointer;color:var(--text-muted);font-weight:800;">✕</button>
       </div>
-
-      <div class="feedback-body">
-        <p style="margin:10px 0;line-height:1.6">
-          <strong>PharmaBio</strong> là nền tảng học tập, tra cứu tích hợp toàn diện gồm 2 phân hệ chuyên sâu:
-          <br>• <strong>📚 Dược lý học & Thuốc:</strong> 22 Chuyên đề bài giảng, Giáo trình ĐHYD TPHCM & Katzung.
-          <br>• <strong>🧫 Kháng sinh & Vi sinh vật:</strong> Phác đồ IDSA 2024, Breakpoint EUCAST v16.1 & WHO BPPL.
-        </p>
-
-        <div class="panel" style="background:var(--accent);border-left:4px solid var(--primary);padding:14px;margin:12px 0">
-          <h4 style="margin:0 0 6px;color:var(--primary)">💌 Lời ngỏ từ Ban Biên Tập:</h4>
-          <p style="margin:0;font-size:0.92rem;line-height:1.55">
-            Nhằm không ngừng hoàn thiện chất lượng, đảm bảo tính chuẩn xác tuyệt đối của các câu hỏi trắc nghiệm, giải thích thụ thể và tương tác thuốc lâm sàng, chúng tôi rất mong nhận được những góp ý, phản hồi báo lỗi hoặc đề xuất từ quý Thầy Cô, Bác sĩ, Dược sĩ và các bạn sinh viên.
-          </p>
-        </div>
-
-        <div style="font-size:0.88rem;margin:12px 0 16px;background:var(--card);border:1px dashed var(--border);padding:12px 14px;border-radius:10px">
-          <b>📌 Các nội dung bạn có thể đóng góp:</b>
-          <ul style="margin:6px 0 0;padding-left:18px;line-height:1.55">
-            <li>💡 <b>Trắc nghiệm & Đáp án:</b> Phát hiện câu hỏi chưa phù hợp, lỗi đáp án hoặc cần giải thích rõ hơn.</li>
-            <li>💊 <b>Thuốc & Bài giảng:</b> Đề xuất bổ sung thêm thuốc, chuyên đề bài giảng hoặc sơ đồ tư duy.</li>
-            <li>⚙️ <b>Tính năng & Giao diện:</b> Đóng góp ý tưởng cải thiện giao diện trên máy tính, điện thoại.</li>
-          </ul>
-        </div>
+      <div id="peeking-fox-text">Bấm vào mình bất cứ lúc nào để nhận một mẹo lâm sàng Da liễu siêu tốc nhé!</div>
+      <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+        <button class="btn-secondary" style="padding:3px 8px;font-size:0.72rem;" onclick="window.triggerFoxEncourage()">🎲 Mẹo khác</button>
       </div>
+    </div>
+    <button class="peeking-avatar-btn" onclick="window.togglePeekingFox()" title="Bấm vào Bác sĩ Cáo để nhận mẹo lâm sàng ngẫu nhiên!">
+      <img src="assets/mascot/dr_fox_peeking.png" alt="Dr. Fox Peeking" />
+    </button>
+  </div>
 
-      <div class="feedback-actions" style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap">
-        <button id="feedbackDismissBtn" class="btn ghost">✓ Tiếp tục vào học</button>
-        <a href="https://docs.google.com/forms/d/e/1FAIpQLSeRGjlqZWlgpDHU_h2enAP6H01OwJct1W7kMplCQ61PKQ5VcA/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none">
-          ✍️ Gửi đóng góp & Feedback qua Google Form →
-        </a>
+  <!-- IN-PAGE MINI PDF SLIDE VIEWER MODAL (No need to leave current screen) -->
+  <div id="pdf-viewer-modal" class="lightbox-overlay" onclick="if(event.target===this) window.closePdfModal()">
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1180px;margin-bottom:10px;color:#fff;">
+      <div id="pdf-modal-title" style="font-weight:800;font-size:0.96rem;">📄 Slide PDF Bài Giảng Gốc</div>
+      <div style="display:flex;gap:8px;">
+        <a id="pdf-modal-newtab" href="#" target="_blank" class="btn-secondary" style="text-decoration:none;padding:6px 12px;font-size:0.8rem;">↗ Mở rộng sang Tab mới</a>
+        <button class="btn-primary" style="background:#ef4444;padding:6px 14px;" onclick="window.closePdfModal()">✕ Đóng (Esc)</button>
       </div>
+    </div>
+    <div style="width:94vw;max-width:1180px;height:82vh;background:#1e293b;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,0.15);">
+      <iframe id="pdf-modal-iframe" src="" style="width:100%;height:100%;border:none;"></iframe>
     </div>
   </div>
 
-  <footer>
-    © PharmaBio – Hệ thống Học tập & Tra cứu Dược lý học, Thuốc & Kháng sinh – Vi sinh vật (Giáo trình Bộ Y tế / ĐHYD, Katzung, IDSA 2024, EUCAST v16.1, WHO BPPL 2024 & QĐ 1121/QĐ-TTg).
-    <br>
-    <a href="https://docs.google.com/forms/d/e/1FAIpQLSeRGjlqZWlgpDHU_h2enAP6H01OwJct1W7kMplCQ61PKQ5VcA/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-weight:600;margin-top:6px;display:inline-block">
-      ✍️ Gửi góp ý, báo lỗi hoặc đề xuất tính năng qua Google Form
-    </a>
-  </footer>
+  <!-- MEDICAL LIGHTBOX IMAGE ZOOM VIEWER -->
+  <div id="lightbox-modal" class="lightbox-overlay" onclick="if(event.target===this) window.closeLightbox()">
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1100px;margin-bottom:12px;color:#fff;">
+      <div id="lightbox-caption" style="font-weight:700;font-size:0.95rem;">Hình ảnh lâm sàng Da liễu</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-secondary" onclick="window.zoomLightbox(-0.25)">🔍 Thu nhỏ</button>
+        <button class="btn-secondary" onclick="window.zoomLightbox(0.25)">🔍 Phóng to</button>
+        <button class="btn-primary" style="background:#ef4444;" onclick="window.closeLightbox()">✕ Đóng (Esc)</button>
+      </div>
+    </div>
+    <div class="lightbox-img-container">
+      <img id="lightbox-img" src="" alt="Clinical Zoom" />
+    </div>
+  </div>
 
-  <script src="data/bundle.js"></script>
-  <script src="assets/js/core.js"></script>
-  <script src="assets/js/theme.js"></script>
-  <script src="assets/js/browse.js"></script>
-  <script src="assets/js/study.js"></script>
-  <script src="assets/js/mindmap.js"></script>
-  <script src="assets/js/tools.js"></script>
-  <script src="assets/js/pharmacology.js"></script>
-  <script src="assets/js/main.js"></script>
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-notification" class="toast-notification"></div>
+
+  <!-- SCRIPTS -->
+  <script src="markdown/atlas_pack_1.js"></script>
+  <script src="markdown/atlas_pack_2.js"></script>
+  <script src="markdown/atlas_pack_3.js"></script>
+  <script src="js/lectures-data.js"></script>
+  <script src="js/quiz-data.js"></script>
+  <script src="js/markdown-renderer.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/quiz-engine.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
