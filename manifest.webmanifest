@@ -1,10 +1,20 @@
 {
-  "name": "PharmaBio – Dược lý học, Thuốc & Kháng sinh – Vi sinh vật",
-  "short_name": "PharmaBio",
-  "start_url": "./index.html",
+  "name": "Bệnh Án Pro Max",
+  "short_name": "Bệnh Án",
+  "description": "Soạn thảo, quản lý và xuất bệnh án y khoa 17 mục chuẩn ĐH KHSK khổ A4",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f8fb",
-  "theme_color": "#0b7a75",
-  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "orientation": "any",
+  "theme_color": "#0891B2",
+  "background_color": "#F0F9FF",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

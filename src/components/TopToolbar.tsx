@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Calculator,
   CheckCircle2,
@@ -9,7 +9,6 @@ import {
   Moon,
   Printer,
   Settings,
-  Stethoscope,
   Sun,
 } from 'lucide-react';
 import { SPECIALTY_LABELS } from '../data/medicalData';
@@ -55,8 +54,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onExportGoogleDocs,
   isExporting = false,
 }) => {
-  const [logoError, setLogoError] = useState(false);
-
   return (
     <header className="no-print sticky top-0 z-40 border-b border-sky-200/80 bg-white/88 backdrop-blur-md transition-colors dark:border-slate-700/80 dark:bg-slate-900/90">
       <div className="mx-auto flex max-w-[1920px] flex-col gap-2 px-3 py-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
@@ -64,16 +61,33 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-cyan-600 to-sky-500 text-white shadow-sm shadow-cyan-500/20">
-              {!logoError ? (
-                <img
-                  src="./icon.svg"
-                  alt="Bệnh Án Pro Max"
-                  className="h-9 w-9 object-cover"
-                  onError={() => setLogoError(true)}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 128 128"
+                fill="none"
+                className="h-9 w-9"
+                aria-label="Bệnh Án Pro Max"
+                role="img"
+              >
+                <rect x="6" y="6" width="116" height="116" rx="28" fill="#0891B2" />
+                <path
+                  d="M36 22H76L94 40V102C94 105.314 91.314 108 88 108H36C32.686 108 30 105.314 30 102V28C30 24.686 32.686 22 36 22Z"
+                  fill="#FFFFFF"
                 />
-              ) : (
-                <Stethoscope className="h-5 w-5" aria-hidden="true" />
-              )}
+                <path d="M76 22V36C76 38.209 77.791 40 80 40H94L76 22Z" fill="#7DD3FC" />
+                <rect x="44" y="34" width="14" height="4.5" rx="2.25" fill="#0891B2" />
+                <rect x="48.75" y="29.25" width="4.5" height="14" rx="2.25" fill="#0891B2" />
+                <rect x="40" y="51" width="40" height="4" rx="2" fill="#0284C7" fillOpacity="0.35" />
+                <rect x="40" y="60" width="32" height="4" rx="2" fill="#0284C7" fillOpacity="0.28" />
+                <path
+                  d="M52 72V82C52 89.732 58.268 96 66 96C73.732 96 80 89.732 80 82V74"
+                  stroke="#0891B2"
+                  strokeWidth="5.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="80" cy="72" r="9.5" fill="#0EA5E9" stroke="#FFFFFF" strokeWidth="3" />
+                <circle cx="80" cy="72" r="3.5" fill="#FFFFFF" />
+              </svg>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">

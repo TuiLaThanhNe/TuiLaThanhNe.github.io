@@ -1,11 +1,80 @@
-// Service worker: dùng offline. Dữ liệu/mã nguồn: ưu tiên mạng, rơi về cache khi mất mạng.
-const CACHE = "antibio-v5";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "assets/icon.svg", "assets/css/style.css",
-  "data/bundle.js", "assets/js/core.js", "assets/js/theme.js", "assets/js/browse.js", "assets/js/study.js", "assets/js/mindmap.js", "assets/js/tools.js", "assets/js/main.js",
-  "data/antibiotics.json", "data/microbes.json", "data/quizzes.json", "data/spectrum.json", "data/cases.json", "data/mindmaps.json", "data/flashcards.json", "data/guidelines.json"];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
+const CACHE_NAME = 'benh-an-pro-max-v1';
+
+const APP_SHELL_URLS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL_URLS))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Navigation requests: network-first with offline fallback to cached app shell
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match('./index.html').then((cached) => cached || caches.match('./')))
+    );
+    return;
+  }
+
+  // Same-origin static assets: cache-first, then network and update cache
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) {
+        fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, response));
+            }
+          })
+          .catch(() => {});
+        return cached;
+      }
+
+      return fetch(request).then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    })
+  );
 });

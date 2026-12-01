@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#0891B2" />
+    </linearGradient>
+    <linearGradient id="pageGrad" x1="34" y1="22" x2="96" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Nền bo góc -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bgGrad)" />
+  <rect x="10" y="10" width="108" height="108" rx="24" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- Trang bệnh án A4 -->
+  <path
+    d="M36 22H76L94 40V102C94 105.314 91.314 108 88 108H36C32.686 108 30 105.314 30 102V28C30 24.686 32.686 22 36 22Z"
+    fill="url(#pageGrad)"
+  />
+  <!-- Góc gấp A4 -->
+  <path d="M76 22V36C76 38.209 77.791 40 80 40H94L76 22Z" fill="#7DD3FC" />
+
+  <!-- Chữ thập y khoa trên trang A4 -->
+  <rect x="44" y="34" width="14" height="4.5" rx="2.25" fill="#0891B2" />
+  <rect x="48.75" y="29.25" width="4.5" height="14" rx="2.25" fill="#0891B2" />
+
+  <!-- Dòng văn bản bệnh án -->
+  <rect x="40" y="51" width="40" height="4" rx="2" fill="#0284C7" fill-opacity="0.35" />
+  <rect x="40" y="60" width="32" height="4" rx="2" fill="#0284C7" fill-opacity="0.28" />
+  <rect x="40" y="69" width="24" height="4" rx="2" fill="#0284C7" fill-opacity="0.28" />
+
+  <!-- Ống nghe y khoa nổi bật góc phải dưới -->
+  <path
+    d="M52 72V82C52 89.732 58.268 96 66 96C73.732 96 80 89.732 80 82V74"
+    stroke="#0891B2"
+    stroke-width="5.5"
+    stroke-linecap="round"
+  />
+  <!-- Tai nghe ống nghe -->
+  <path
+    d="M46 61V69C46 72.314 48.686 75 52 75C55.314 75 58 72.314 58 69V61"
+    stroke="#0EA5E9"
+    stroke-width="4.5"
+    stroke-linecap="round"
+  />
+  <circle cx="46" cy="59.5" r="3" fill="#0891B2" />
+  <circle cx="58" cy="59.5" r="3" fill="#0891B2" />
+
+  <!-- Mặt chuông ống nghe -->
+  <circle cx="80" cy="72" r="9.5" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="3" />
+  <circle cx="80" cy="72" r="3.5" fill="#FFFFFF" />
+</svg>
