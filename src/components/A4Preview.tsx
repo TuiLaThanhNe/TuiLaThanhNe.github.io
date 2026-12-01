@@ -2,7 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { SPECIALTY_LABELS } from '../data/medicalData';
 import type { ImagingItem, LabTable, MedicalRecord } from '../types/record';
-import { calculateBmiAsia, evaluateLabValue } from '../utils/clinical';
+import {
+  calculateBmiAsia,
+  evaluateLabValue,
+  formatClinicalSignsSummary,
+  formatSubspecialtySections,
+  resolveNormalText,
+} from '../utils/clinical';
 import { getImageDataUrl } from '../utils/storage';
 
 export interface A4PreviewProps {
@@ -234,6 +240,16 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
     [exam.vitals.weight, exam.vitals.height],
   );
 
+  const clinicalSignLines = useMemo(
+    () => formatClinicalSignsSummary(exam.clinicalSigns),
+    [exam.clinicalSigns],
+  );
+
+  const subspecialtySections = useMemo(
+    () => formatSubspecialtySections(record),
+    [record],
+  );
+
   const ageAndBirth = useMemo(() => {
     if (hasText(admin.yearOfBirth) && hasText(admin.age)) {
       return `${admin.yearOfBirth.trim()} (${admin.age.trim()} tuổi)`;
@@ -374,28 +390,40 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
           <div className="space-y-0.5 pl-3">
             <div>
               <span className="font-bold">- Nội khoa:</span>{' '}
-              <span className="whitespace-pre-line">{displayOrDash(pastHistory.medical)}</span>
+              <span className="whitespace-pre-line">
+                {resolveNormalText('pastHistory.medical', pastHistory.medical)}
+              </span>
             </div>
             <div>
               <span className="font-bold">- Ngoại khoa:</span>{' '}
-              <span className="whitespace-pre-line">{displayOrDash(pastHistory.surgical)}</span>
+              <span className="whitespace-pre-line">
+                {resolveNormalText('pastHistory.surgical', pastHistory.surgical)}
+              </span>
             </div>
             <div>
               <span className="font-bold">- Dị ứng:</span>{' '}
-              <span className="whitespace-pre-line">{displayOrDash(pastHistory.allergy)}</span>
+              <span className="whitespace-pre-line">
+                {resolveNormalText('pastHistory.allergy', pastHistory.allergy)}
+              </span>
             </div>
             <div>
               <span className="font-bold">- Thói quen sinh hoạt:</span>{' '}
-              <span className="whitespace-pre-line">{displayOrDash(pastHistory.habits)}</span>
+              <span className="whitespace-pre-line">
+                {resolveNormalText('pastHistory.habits', pastHistory.habits)}
+              </span>
             </div>
           </div>
           <div>
             <span className="font-bold">4.2. Gia đình:</span>{' '}
-            <span className="whitespace-pre-line">{displayOrDash(pastHistory.family)}</span>
+            <span className="whitespace-pre-line">
+              {resolveNormalText('pastHistory.family', pastHistory.family)}
+            </span>
           </div>
           <div>
             <span className="font-bold">4.3. Dịch tễ và hoàn cảnh xã hội:</span>{' '}
-            <span className="whitespace-pre-line">{displayOrDash(pastHistory.epidemiology)}</span>
+            <span className="whitespace-pre-line">
+              {resolveNormalText('pastHistory.epidemiology', pastHistory.epidemiology)}
+            </span>
           </div>
         </div>
       </section>
@@ -409,13 +437,19 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
           ) : null}
         </h2>
         <div className="space-y-0.5 pl-2">
-          <div>- Toàn thân: {displayOrDash(reviewOfSystems.general)}</div>
-          <div>- Thần kinh: {displayOrDash(reviewOfSystems.neuro)}</div>
-          <div>- Tim mạch: {displayOrDash(reviewOfSystems.cardio)}</div>
-          <div>- Hô hấp: {displayOrDash(reviewOfSystems.respiratory)}</div>
-          <div>- Tiêu hóa: {displayOrDash(reviewOfSystems.gi)}</div>
-          <div>- Tiết niệu: {displayOrDash(reviewOfSystems.uro)}</div>
-          <div>- Cơ xương khớp: {displayOrDash(reviewOfSystems.musculoskeletal)}</div>
+          <div>- Toàn thân: {resolveNormalText('reviewOfSystems.general', reviewOfSystems.general)}</div>
+          <div>- Thần kinh: {resolveNormalText('reviewOfSystems.neuro', reviewOfSystems.neuro)}</div>
+          <div>- Tim mạch: {resolveNormalText('reviewOfSystems.cardio', reviewOfSystems.cardio)}</div>
+          <div>
+            - Hô hấp:{' '}
+            {resolveNormalText('reviewOfSystems.respiratory', reviewOfSystems.respiratory)}
+          </div>
+          <div>- Tiêu hóa: {resolveNormalText('reviewOfSystems.gi', reviewOfSystems.gi)}</div>
+          <div>- Tiết niệu: {resolveNormalText('reviewOfSystems.uro', reviewOfSystems.uro)}</div>
+          <div>
+            - Cơ xương khớp:{' '}
+            {resolveNormalText('reviewOfSystems.musculoskeletal', reviewOfSystems.musculoskeletal)}
+          </div>
         </div>
       </section>
 
@@ -431,7 +465,9 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
         <div className="space-y-2 pl-2">
           <div>
             <div className="font-bold">6.1. Khám tổng quát &amp; Sinh hiệu:</div>
-            <div className="mt-0.5 whitespace-pre-line pl-2">{displayOrDash(exam.generalNote)}</div>
+            <div className="mt-0.5 whitespace-pre-line pl-2">
+              {resolveNormalText('exam.generalNote', exam.generalNote)}
+            </div>
 
             {/* Bảng Dấu hiệu sinh tồn & BMI (IDI & WPRO) */}
             <table className="avoid-break mt-1.5 w-full border-collapse border border-black text-[11.5pt]">
@@ -487,7 +523,9 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
 
           <div>
             <span className="font-bold">6.2. Đầu – Mặt – Cổ:</span>
-            <div className="whitespace-pre-line pl-2">{displayOrDash(exam.headNeck)}</div>
+            <div className="whitespace-pre-line pl-2">
+              {resolveNormalText('exam.headNeck', exam.headNeck)}
+            </div>
           </div>
 
           <div>
@@ -495,34 +533,55 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
             <div className="pl-2">
               <div>
                 <span className="font-semibold italic">- Tim mạch:</span>{' '}
-                <span className="whitespace-pre-line">{displayOrDash(exam.chestHeart)}</span>
+                <span className="whitespace-pre-line">
+                  {resolveNormalText('exam.chestHeart', exam.chestHeart)}
+                </span>
               </div>
               <div>
                 <span className="font-semibold italic">- Hô hấp:</span>{' '}
-                <span className="whitespace-pre-line">{displayOrDash(exam.chestLung)}</span>
+                <span className="whitespace-pre-line">
+                  {resolveNormalText('exam.chestLung', exam.chestLung)}
+                </span>
               </div>
             </div>
           </div>
 
           <div>
             <span className="font-bold">6.4. Bụng:</span>
-            <div className="whitespace-pre-line pl-2">{displayOrDash(exam.abdomen)}</div>
+            <div className="whitespace-pre-line pl-2">
+              {resolveNormalText('exam.abdomen', exam.abdomen)}
+            </div>
           </div>
 
           <div>
             <span className="font-bold">6.5. Thận – Tiết niệu:</span>
-            <div className="whitespace-pre-line pl-2">{displayOrDash(exam.kidneyUro)}</div>
+            <div className="whitespace-pre-line pl-2">
+              {resolveNormalText('exam.kidneyUro', exam.kidneyUro)}
+            </div>
           </div>
 
           <div>
             <span className="font-bold">6.6. Thần kinh – Cơ xương khớp:</span>
-            <div className="whitespace-pre-line pl-2">{displayOrDash(exam.neuroMsk)}</div>
+            <div className="whitespace-pre-line pl-2">
+              {resolveNormalText('exam.neuroMsk', exam.neuroMsk)}
+            </div>
           </div>
 
-          {hasText(exam.otherSpecialties) && (
-            <div>
-              <span className="font-bold">6.7. Các cơ quan / chuyên khoa khác:</span>
-              <div className="whitespace-pre-line pl-2">{exam.otherSpecialties}</div>
+          <div>
+            <span className="font-bold">6.7. Các cơ quan / chuyên khoa khác:</span>
+            <div className="whitespace-pre-line pl-2">
+              {resolveNormalText('exam.otherSpecialties', exam.otherSpecialties)}
+            </div>
+          </div>
+
+          {clinicalSignLines.length > 0 && (
+            <div className="avoid-break">
+              <span className="font-bold">Nghiệm pháp &amp; Dấu hiệu lâm sàng đã ghi nhận:</span>
+              <ul className="mt-0.5 list-disc space-y-0.5 pl-6">
+                {clinicalSignLines.map((line, idx) => (
+                  <li key={idx}>{line}</li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -665,6 +724,25 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
               </div>
             </div>
           )}
+
+          {subspecialtySections.length > 0 && (
+            <div className="mt-2 space-y-2 border-t border-gray-300 pt-1.5">
+              <div className="font-bold">Khám chuyên khoa lẻ bổ sung:</div>
+              {subspecialtySections.map((sec) => (
+                <div key={sec.id} className="avoid-break pl-2">
+                  <div className="font-bold italic">- {sec.title}:</div>
+                  <div className="space-y-0.5 pl-3">
+                    {sec.items.map((item, idx) => (
+                      <div key={idx}>
+                        <span className="font-semibold">{item.label}:</span>{' '}
+                        <span className="whitespace-pre-line">{item.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -766,10 +844,26 @@ const A4SheetContent: React.FC<A4SheetContentProps> = ({ record, isPrintMode }) 
               <span className="whitespace-pre-line">{finalDiagnosis.secondary}</span>
             </div>
           )}
-          {hasText(finalDiagnosis.icdCode) && (
+          {(hasText(finalDiagnosis.icdCode) ||
+            (finalDiagnosis.icdItems && finalDiagnosis.icdItems.length > 0)) && (
             <div>
-              <span className="font-bold">- Mã ICD:</span>{' '}
-              <span className="whitespace-pre-line">{finalDiagnosis.icdCode}</span>
+              <span className="font-bold">- Mã ICD-10 (QĐ 4469/QĐ-BYT):</span>{' '}
+              {hasText(finalDiagnosis.icdCode) && (
+                <span className="whitespace-pre-line font-semibold">{finalDiagnosis.icdCode}</span>
+              )}
+              {finalDiagnosis.icdItems && finalDiagnosis.icdItems.length > 0 && (
+                <ul className="mt-0.5 list-disc space-y-0.5 pl-6 text-[12pt]">
+                  {finalDiagnosis.icdItems.map((item, idx) => (
+                    <li key={`${item.code}-${idx}`}>
+                      <span className="font-bold">{item.code}</span>
+                      {hasText(item.name) ? ` — ${item.name}` : ''}{' '}
+                      <span className="italic text-gray-700">
+                        ({item.role === 'primary' ? 'Bệnh chính' : 'Bệnh kèm'})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

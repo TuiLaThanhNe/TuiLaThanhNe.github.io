@@ -1,17 +1,20 @@
-const CACHE_NAME = 'benh-an-pro-max-v1';
+const CACHE_NAME = 'benh-an-pro-max-v2';
 
 const APP_SHELL_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
+  './icd10.json',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL_URLS))
+      .then((cache) =>
+        Promise.allSettled(APP_SHELL_URLS.map((url) => cache.add(url)))
+      )
       .then(() => self.skipWaiting())
   );
 });

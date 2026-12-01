@@ -39,6 +39,24 @@ function createUniqueId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function renderOriginBadge(proposalKey?: string, isAdditional?: boolean): React.ReactNode {
+  if (proposalKey) {
+    return (
+      <span className="inline-flex shrink-0 items-center rounded-full border border-cyan-300 bg-cyan-50 px-2 py-0.5 text-[11px] font-semibold text-cyan-800 dark:border-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-200">
+        Theo đề nghị
+      </span>
+    );
+  }
+  if (isAdditional) {
+    return (
+      <span className="inline-flex shrink-0 items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+        Bổ sung
+      </span>
+    );
+  }
+  return null;
+}
+
 function createEmptyRow(): LabRow {
   return {
     id: createUniqueId('row'),
@@ -213,13 +231,14 @@ const ImagingCard: React.FC<ImagingCardProps> = ({ item, index, onUpdate, onRemo
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-900/70">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-100 text-xs font-bold text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
             {index + 1}
           </span>
           <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
             {item.title.trim() || item.modality || 'Cận lâm sàng hình ảnh'}
           </span>
+          {renderOriginBadge(item.proposalKey, item.isAdditional)}
         </div>
         <button
           type="button"
@@ -410,6 +429,7 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
       id: createUniqueId('tbl'),
       title: preset.title,
       subtitle: preset.subtitle ?? '',
+      isAdditional: true,
       rows: preset.rows.map((r) => ({
         ...r,
         id: createUniqueId('row'),
@@ -471,6 +491,7 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
       date: '',
       resultText: '',
       pendingImage: false,
+      isAdditional: true,
     };
     onChange({
       ...labResults,
@@ -514,32 +535,12 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
           </div>
         </div>
 
-        {/* Thanh tạo bảng nhanh */}
-        <div className="mb-4">
-          <div className="mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Tạo bảng nhanh theo xét nghiệm:
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {LAB_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleAddPresetTable(preset)}
-                className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-200 bg-white px-3 py-1.5 text-xs font-semibold text-cyan-900 shadow-2xs transition-colors hover:border-cyan-400 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-800 dark:text-cyan-200 dark:hover:border-cyan-500 dark:hover:bg-slate-700"
-              >
-                <Plus className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-                <span>{preset.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {labResults.tables.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
-            Chưa có bảng xét nghiệm nào. Bấm một nút ở trên (ví dụ <strong>CTM</strong>, <strong>Sinh hóa & eGFR</strong>) để tạo nhanh.
+          <div className="mb-4 rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+            Chưa có bảng xét nghiệm nào. Tích chọn ở <strong>Mục 12 Đề nghị CLS</strong> phía trên để tự tạo bảng, hoặc dùng khu vực <strong>Thêm cận lâm sàng bổ sung</strong> bên dưới.
           </div>
         ) : (
-          <div className="flex flex-col gap-5">
+          <div className="mb-4 flex flex-col gap-5">
             {labResults.tables.map((table) => (
               <div
                 key={table.id}
@@ -547,25 +548,28 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
               >
                 {/* Header bảng xét nghiệm */}
                 <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-800/70">
-                  <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={table.title}
-                      onChange={(e) => handleUpdateTable(table.id, { title: e.target.value })}
-                      placeholder="Tên bảng xét nghiệm (VD: Tổng phân tích tế bào máu)"
-                      aria-label="Tên bảng xét nghiệm"
-                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-cyan-600 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                    <input
-                      type="text"
-                      value={table.subtitle ?? ''}
-                      onChange={(e) => handleUpdateTable(table.id, { subtitle: e.target.value })}
-                      placeholder="Ghi chú / Ngày giờ / Máy XN (tùy chọn)"
-                      aria-label="Ghi chú bảng xét nghiệm"
-                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-cyan-600 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
-                    />
+                  <div className="flex flex-1 flex-col gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={table.title}
+                        onChange={(e) => handleUpdateTable(table.id, { title: e.target.value })}
+                        placeholder="Tên bảng xét nghiệm (VD: Tổng phân tích tế bào máu)"
+                        aria-label="Tên bảng xét nghiệm"
+                        className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-cyan-600 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      <input
+                        type="text"
+                        value={table.subtitle ?? ''}
+                        onChange={(e) => handleUpdateTable(table.id, { subtitle: e.target.value })}
+                        placeholder="Ghi chú / Ngày giờ / Máy XN (tùy chọn)"
+                        aria-label="Ghi chú bảng xét nghiệm"
+                        className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-cyan-600 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                      />
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                    {renderOriginBadge(table.proposalKey, table.isAdditional)}
                     <button
                       type="button"
                       onClick={() => handleInsertRowAt(table.id, table.rows.length)}
@@ -790,6 +794,33 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
             ))}
           </div>
         )}
+
+        {/* Khối Thêm cận lâm sàng bổ sung (Bảng xét nghiệm) */}
+        <div className="rounded-xl border border-dashed border-amber-300 bg-white/80 p-3.5 dark:border-amber-800/70 dark:bg-slate-900/60">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+                Thêm cận lâm sàng bổ sung (Xét nghiệm)
+              </h4>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Dành cho các xét nghiệm sinh viên muốn bổ sung kết quả dù chưa tích chọn ở Mục 12 Đề nghị CLS.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {LAB_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleAddPresetTable(preset)}
+                className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-200 bg-white px-3 py-1.5 text-xs font-semibold text-cyan-900 shadow-2xs transition-colors hover:border-cyan-400 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-800 dark:text-cyan-200 dark:hover:border-cyan-500 dark:hover:bg-slate-700"
+              >
+                <Plus className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                <span>{preset.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* Phần 13B: Chẩn đoán hình ảnh & Thăm dò chức năng */}
@@ -804,26 +835,12 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
           </p>
         </div>
 
-        <div className="mb-4 flex flex-wrap gap-2">
-          {IMAGING_MODALITIES.map((mod) => (
-            <button
-              key={mod}
-              type="button"
-              onClick={() => handleAddImagingItem(mod)}
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-200 bg-white px-3 py-1.5 text-xs font-semibold text-cyan-900 shadow-2xs transition-colors hover:border-cyan-400 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-800 dark:text-cyan-200 dark:hover:border-cyan-500 dark:hover:bg-slate-700"
-            >
-              <Plus className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-              <span>{mod}</span>
-            </button>
-          ))}
-        </div>
-
         {labResults.imagingItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
-            Chưa có mục Chẩn đoán hình ảnh / Thăm dò chức năng nào. Chọn loại CLS ở trên để thêm mới.
+          <div className="mb-4 rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+            Chưa có mục Chẩn đoán hình ảnh / Thăm dò chức năng nào. Tích chọn ở <strong>Mục 12 Đề nghị CLS</strong> phía trên hoặc dùng khu vực <strong>Thêm cận lâm sàng bổ sung</strong> bên dưới.
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="mb-4 flex flex-col gap-4">
             {labResults.imagingItems.map((item, idx) => (
               <ImagingCard
                 key={item.id}
@@ -835,6 +852,31 @@ export const LabResultsSection: React.FC<LabResultsSectionProps> = ({ labResults
             ))}
           </div>
         )}
+
+        {/* Khối Thêm cận lâm sàng bổ sung (CĐHA & Thăm dò chức năng) */}
+        <div className="rounded-xl border border-dashed border-amber-300 bg-white/80 p-3.5 dark:border-amber-800/70 dark:bg-slate-900/60">
+          <div className="mb-2">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+              Thêm cận lâm sàng bổ sung (CĐHA & Thăm dò chức năng)
+            </h4>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Dành cho CĐHA / Thăm dò chức năng sinh viên muốn bổ sung kết quả dù chưa tích chọn ở Mục 12 Đề nghị CLS.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {IMAGING_MODALITIES.map((mod) => (
+              <button
+                key={mod}
+                type="button"
+                onClick={() => handleAddImagingItem(mod)}
+                className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-200 bg-white px-3 py-1.5 text-xs font-semibold text-cyan-900 shadow-2xs transition-colors hover:border-cyan-400 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-800 dark:text-cyan-200 dark:hover:border-cyan-500 dark:hover:bg-slate-700"
+              >
+                <Plus className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                <span>{mod}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       <SmartTextarea

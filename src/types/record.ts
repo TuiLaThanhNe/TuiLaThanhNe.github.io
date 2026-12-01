@@ -25,6 +25,8 @@ export interface LabTable {
   title: string;
   subtitle?: string;
   rows: LabRow[];
+  proposalKey?: string;
+  isAdditional?: boolean;
 }
 
 export interface ImagingItem {
@@ -36,6 +38,8 @@ export interface ImagingItem {
   imageId?: string;
   caption?: string;
   pendingImage?: boolean;
+  proposalKey?: string;
+  isAdditional?: boolean;
 }
 
 export interface RecordHeader {
@@ -107,6 +111,46 @@ export interface VitalSigns {
   height: string;
 }
 
+export type BabinskiResult = '' | 'flexor' | 'extensor' | 'mute';
+
+export type ClinicalSignChoice =
+  | ''
+  | 'neg'
+  | 'pos'
+  | 'pos_left'
+  | 'pos_right'
+  | 'pos_both';
+
+export interface ClinicalSignsState {
+  babinskiLeft: BabinskiResult;
+  babinskiRight: BabinskiResult;
+  murphy: ClinicalSignChoice;
+  mcburney: ClinicalSignChoice;
+  blumberg: ClinicalSignChoice;
+  abdominalGuarding: ClinicalSignChoice;
+  kidneyTouch: ClinicalSignChoice;
+  tinel: ClinicalSignChoice;
+  phalen: ClinicalSignChoice;
+  meningealSigns: ClinicalSignChoice;
+  lasegue: ClinicalSignChoice;
+  hoffmann: ClinicalSignChoice;
+  harzer: ClinicalSignChoice;
+  thrill: ClinicalSignChoice;
+  pittingEdema: ClinicalSignChoice;
+}
+
+export type SubspecialtyId =
+  | 'neuro'
+  | 'ent'
+  | 'eye'
+  | 'dental'
+  | 'derm'
+  | 'ortho'
+  | 'psych'
+  | 'infectious'
+  | 'oncology'
+  | 'endo_foot';
+
 export interface PhysicalExam {
   examDateTime: string;
   generalNote: string;
@@ -118,6 +162,9 @@ export interface PhysicalExam {
   kidneyUro: string;
   neuroMsk: string;
   otherSpecialties: string;
+  clinicalSigns?: ClinicalSignsState;
+  selectedSubspecialties?: SubspecialtyId[];
+  subspecialtyNotes?: Record<string, Record<string, string>>;
 }
 
 export interface NgoaiSpecialtyData {
@@ -164,6 +211,7 @@ export interface ProposedLabs {
   imaging: string;
   bloodUrine: string;
   functional: string;
+  selectedKeys?: string[];
 }
 
 export interface LabResults {
@@ -172,10 +220,17 @@ export interface LabResults {
   summaryNote: string;
 }
 
+export interface IcdItem {
+  code: string;
+  name: string;
+  role: 'primary' | 'secondary';
+}
+
 export interface FinalDiagnosis {
   primary: string;
   secondary: string;
   icdCode: string;
+  icdItems?: IcdItem[];
 }
 
 export interface TreatmentPlan {

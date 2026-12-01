@@ -30,7 +30,6 @@ import { RecordForm } from './components/RecordForm';
 import { TopToolbar } from './components/TopToolbar';
 import {
   createEmptyRecord,
-  createSampleNtkRecord,
   SPECIALTY_LABELS,
 } from './data/medicalData';
 import type {
@@ -76,22 +75,22 @@ function appendClinicalNote(existing: string, addition: string): string {
 }
 
 export function App() {
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+
   const [records, setRecords] = useState<MedicalRecord[]>(() => {
     const saved = loadRecords();
     if (saved.length > 0) return saved;
-    return [createSampleNtkRecord()];
+    return [createEmptyRecord('noi', settings.defaultStudent)];
   });
 
   const [activeRecordId, setActiveRecordId] = useState<string>(() => {
     const savedActiveId = loadActiveRecordId();
-    const savedRecords = loadRecords();
-    if (savedActiveId && savedRecords.some((r) => r.id === savedActiveId)) {
+    if (savedActiveId && records.some((r) => r.id === savedActiveId)) {
       return savedActiveId;
     }
-    return savedRecords[0]?.id ?? '';
+    return records[0]?.id ?? '';
   });
 
-  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [activeStep, setActiveStep] = useState<number>(0);
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
   const [mobileExportSheetOpen, setMobileExportSheetOpen] = useState<boolean>(false);
@@ -180,6 +179,29 @@ export function App() {
       prev.map((item) => (item.id === stamped.id ? stamped : item)),
     );
   }, []);
+
+  const handleSaveStudentProfile = useCallback(
+    (header: MedicalRecord['header']) => {
+      setSettings((prev) => {
+        const next: AppSettings = {
+          ...prev,
+          defaultStudent: {
+            school: header.school,
+            className: header.className,
+            moduleName: header.moduleName,
+            groupName: header.groupName,
+            studentName: header.studentName,
+            studentId: header.studentId,
+            score: '',
+          },
+        };
+        saveSettings(next);
+        return next;
+      });
+      showToast('success', 'Đã lưu thông tin sinh viên mặc định');
+    },
+    [showToast],
+  );
 
   const handleChangeSpecialty = useCallback(
     (specialty: Specialty) => {
@@ -416,7 +438,7 @@ export function App() {
 
   return (
     <>
-      <div className="no-print flex min-h-[100dvh] flex-col bg-[var(--bg-app)] pb-16 text-[var(--text-primary)] transition-colors lg:pb-0">
+      <div className="no-print flex min-h-[100dvh] flex-col bg-[var(--bg-app)] pb-16 text-[var(--text-primary)] transition-colors lg:h-dvh lg:overflow-hidden lg:pb-0">
         <TopToolbar
           specialty={activeRecord.specialty}
           onChangeSpecialty={handleChangeSpecialty}
@@ -436,11 +458,11 @@ export function App() {
         />
 
         {/* Bố cục chính: 2 cột (60% Form / 40% A4 Preview) trên desktop, 1 tab trên mobile/tablet */}
-        <main className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col gap-4 p-2.5 sm:p-4 lg:h-[calc(100dvh-58px)] lg:flex-row lg:overflow-hidden">
-          {/* Cột trái: Form nhập liệu */}
+        <main className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col gap-4 p-2.5 sm:p-4 lg:min-h-0 lg:flex-row lg:overflow-hidden">
+          {/* Cột trái: Form nhập liệu (cuộn độc lập) */}
           <section
             aria-label="Biểu mẫu nhập bệnh án"
-            className={`min-w-0 flex-col lg:flex lg:w-[60%] lg:overflow-y-auto lg:pr-1 ${
+            className={`min-w-0 flex-col lg:flex lg:h-full lg:w-[60%] lg:overflow-y-auto lg:pr-1 ${
               mobileTab === 'form' ? 'flex' : 'hidden'
             }`}
           >
@@ -448,20 +470,21 @@ export function App() {
               record={activeRecord}
               onChange={handleUpdateActiveRecord}
               onOpenCalculators={() => setCalculatorsModalOpen(true)}
+              onSaveStudentProfile={handleSaveStudentProfile}
               activeStep={activeStep}
               onStepChange={setActiveStep}
             />
           </section>
 
-          {/* Cột phải: Xem trước khổ A4 */}
+          {/* Cột phải: Xem trước khổ A4 (thanh zoom cố định + vùng A4 cuộn độc lập) */}
           <section
             aria-label="Xem trước bệnh án khổ A4"
-            className={`min-w-0 flex-col lg:flex lg:w-[40%] lg:overflow-hidden ${
-              mobileTab === 'preview' ? 'flex h-[calc(100dvh-185px)] sm:h-[calc(100dvh-170px)] lg:h-auto' : 'hidden'
+            className={`min-w-0 flex-col lg:flex lg:h-full lg:w-[40%] lg:overflow-hidden ${
+              mobileTab === 'preview' ? 'flex h-[calc(100dvh-185px)] sm:h-[calc(100dvh-170px)] lg:h-full' : 'hidden'
             }`}
           >
             {/* Thanh điều khiển zoom A4 */}
-            <div className="mb-2 flex items-center justify-between rounded-xl border border-sky-200 bg-white/90 px-3 py-1.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900/90">
+            <div className="mb-2 flex shrink-0 items-center justify-between rounded-xl border border-sky-200 bg-white/90 px-3 py-1.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900/90">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                 <Eye className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
                 <span>Xem trước A4 trực tiếp</span>
@@ -506,7 +529,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 flex-1 overflow-auto rounded-2xl">
               <A4Preview record={activeRecord} zoomScale={zoomScale} />
             </div>
           </section>

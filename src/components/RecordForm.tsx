@@ -1,9 +1,12 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowLeftRight,
   Baby,
+  BookmarkCheck,
   Calculator,
   CalendarClock,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -11,22 +14,52 @@ import {
   FileSearch,
   FlaskConical,
   HeartPulse,
+  Layers,
+  Loader2,
+  Plus,
   RotateCcw,
+  Save,
   Scissors,
+  Search,
   Sparkles,
   Stethoscope,
+  Trash2,
   UserCheck,
   Wand2,
 } from 'lucide-react';
-import { QUICK_SNIPPETS, SPECIALTY_LABELS } from '../data/medicalData';
+import {
+  COMMON_COMORBIDITIES,
+  createEmptyClinicalSigns,
+  LAB_PRESETS,
+  NORMAL_DEFAULTS,
+  PROPOSED_LAB_CATALOG,
+  QUICK_SNIPPETS,
+  SPECIALTY_LABELS,
+  SUBSPECIALTIES_CATALOG,
+  type ComorbidityTemplate,
+  type ProposedLabCatalogItem,
+} from '../data/medicalData';
 import type {
+  BabinskiResult,
+  ClinicalSignChoice,
+  ClinicalSignsState,
+  IcdItem,
+  ImagingItem,
+  LabTable,
   MedicalRecord,
   NgoaiSpecialtyData,
   NhiSpecialtyData,
   SanSpecialtyData,
   Specialty,
+  SubspecialtyId,
 } from '../types/record';
 import { calculateBmiAsia, calculateEddFromLmp, generateAutoSummary } from '../utils/clinical';
+import {
+  loadIcd10Catalog,
+  searchIcd10,
+  suggestIcd10FromDiagnosis,
+  type Icd10Entry,
+} from '../utils/icd10';
 import { LabResultsSection } from './LabResultsSection';
 import { SmartTextarea } from './SmartTextarea';
 
@@ -36,6 +69,7 @@ export interface RecordFormProps {
   onOpenCalculators?: () => void;
   activeStep?: number;
   onStepChange?: (step: number) => void;
+  onSaveStudentProfile?: (header: MedicalRecord['header']) => void;
 }
 
 interface StepDefinition {
@@ -145,18 +179,189 @@ function getBmiBadgeStyle(bmi: number): string {
   return 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200';
 }
 
+const BABINSKI_OPTIONS: ReadonlyArray<{ value: BabinskiResult; label: string }> = [
+  { value: '', label: 'Chưa khám' },
+  { value: 'flexor', label: 'Gập lòng (Âm tính)' },
+  { value: 'extensor', label: 'Ngón cái duỗi lưng + xòe nan quạt (Dương tính)' },
+  { value: 'mute', label: 'Không phản ứng (Câm)' },
+];
+
+type OtherClinicalSignKey = Exclude<keyof ClinicalSignsState, 'babinskiLeft' | 'babinskiRight'>;
+
+const CLINICAL_SIGN_CONFIGS: ReadonlyArray<{
+  key: OtherClinicalSignKey;
+  label: string;
+  bilateral?: boolean;
+}> = [
+  { key: 'murphy', label: 'Nghiệm pháp Murphy' },
+  { key: 'mcburney', label: 'Điểm McBurney' },
+  { key: 'blumberg', label: 'Phản ứng dội (Blumberg)' },
+  { key: 'abdominalGuarding', label: 'Co cứng thành bụng' },
+  { key: 'kidneyTouch', label: 'Chạm thận / Bập bềnh thận', bilateral: true },
+  { key: 'tinel', label: 'Dấu Tinel', bilateral: true },
+  { key: 'phalen', label: 'Nghiệm pháp Phalen', bilateral: true },
+  { key: 'meningealSigns', label: 'Dấu màng não (Cổ gượng/Kernig/Brudzinski)' },
+  { key: 'lasegue', label: 'Nghiệm pháp Lasègue', bilateral: true },
+  { key: 'hoffmann', label: 'Dấu Hoffmann', bilateral: true },
+  { key: 'harzer', label: 'Dấu Harzer' },
+  { key: 'thrill', label: 'Rung miêu' },
+  { key: 'pittingEdema', label: 'Phù ấn lõm', bilateral: true },
+];
+
+const SINGLE_SIGN_OPTIONS: ReadonlyArray<{ value: ClinicalSignChoice; label: string }> = [
+  { value: '', label: 'Chưa khám' },
+  { value: 'neg', label: 'Âm tính' },
+  { value: 'pos', label: 'Dương tính' },
+];
+
+const BILATERAL_SIGN_OPTIONS: ReadonlyArray<{ value: ClinicalSignChoice; label: string }> = [
+  { value: '', label: 'Chưa khám' },
+  { value: 'neg', label: 'Âm tính' },
+  { value: 'pos_left', label: 'Dương tính Trái' },
+  { value: 'pos_right', label: 'Dương tính Phải' },
+  { value: 'pos_both', label: 'Dương tính Hai bên' },
+];
+
+function getClinicalChoiceStyle(value: string, isActive: boolean): string {
+  if (!isActive) {
+    return 'border-slate-200 bg-white text-slate-600 hover:border-cyan-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800';
+  }
+  if (value === '') {
+    return 'border-slate-400 bg-slate-100 text-slate-800 dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100';
+  }
+  if (value === 'neg' || value === 'flexor') {
+    return 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200';
+  }
+  if (value === 'mute') {
+    return 'border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200';
+  }
+  return 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-950/60 dark:text-rose-200';
+}
+
+function createLabUniqueId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function appendTemplateLine(existing: string, block: string): string {
+  const cleanBlock = block.trim();
+  if (!cleanBlock) return existing;
+  const trimmed = existing.trimEnd();
+  if (!trimmed) return cleanBlock;
+  if (trimmed.toLocaleLowerCase('vi').includes(cleanBlock.toLocaleLowerCase('vi'))) {
+    return existing;
+  }
+  return `${trimmed}\n${cleanBlock}`;
+}
+
+function appendProposalLine(existing: string, proposalText: string): string {
+  const cleanText = proposalText.trim();
+  if (!cleanText) return existing;
+  const trimmed = existing.trimEnd();
+  if (!trimmed) return `- ${cleanText}`;
+  if (trimmed.toLocaleLowerCase('vi').includes(cleanText.toLocaleLowerCase('vi'))) {
+    return existing;
+  }
+  return `${trimmed}\n- ${cleanText}`;
+}
+
+function removeProposalLine(existing: string, proposalText: string): string {
+  const target = proposalText.trim().toLocaleLowerCase('vi');
+  if (!target || !existing.trim()) return existing;
+  const nextLines = existing
+    .split(/\r?\n/)
+    .filter((line) => {
+      const normalized = line.replace(/^[-•*]\s*/, '').trim().toLocaleLowerCase('vi');
+      return normalized !== target;
+    });
+  return nextLines.join('\n').trimEnd();
+}
+
+function isLabTableEmpty(table: LabTable): boolean {
+  return table.rows.every((row) => row.value.trim() === '' && (row.note ?? '').trim() === '');
+}
+
+function isImagingItemEmpty(item: ImagingItem): boolean {
+  return (
+    item.resultText.trim() === '' &&
+    !item.imageId &&
+    !item.pendingImage &&
+    !(item.date ?? '').trim() &&
+    !(item.caption ?? '').trim()
+  );
+}
+
+function formatIcdSummaryCode(items: IcdItem[]): string {
+  const primaries = items.filter((item) => item.role === 'primary').map((item) => item.code);
+  const secondaries = items.filter((item) => item.role === 'secondary').map((item) => item.code);
+  if (primaries.length > 0 && secondaries.length > 0) {
+    return `${primaries.join(', ')} | Kèm: ${secondaries.join(', ')}`;
+  }
+  if (primaries.length > 0) {
+    return primaries.join(', ');
+  }
+  return secondaries.join(', ');
+}
+
+const PROPOSED_LAB_GROUPS: ReadonlyArray<{
+  group: ProposedLabCatalogItem['group'];
+  title: string;
+}> = [
+  { group: 'bloodUrine', title: 'Xét nghiệm máu & nước tiểu' },
+  { group: 'imaging', title: 'Chẩn đoán hình ảnh' },
+  { group: 'functional', title: 'Thăm dò chức năng' },
+];
+
 export const RecordForm: React.FC<RecordFormProps> = ({
   record,
   onChange,
   onOpenCalculators,
   activeStep: controlledStep,
   onStepChange,
+  onSaveStudentProfile,
 }) => {
   const [internalStep, setInternalStep] = useState(0);
   const [previousSummaryForUndo, setPreviousSummaryForUndo] = useState<string | null>(null);
   const [eddFeedback, setEddFeedback] = useState<string | null>(null);
+  const [studentProfileSaved, setStudentProfileSaved] = useState(false);
+  const saveStudentTimerRef = useRef<number | null>(null);
+
+  const [icdCatalog, setIcdCatalog] = useState<Icd10Entry[]>([]);
+  const [icdLoading, setIcdLoading] = useState(false);
+  const [icdLoaded, setIcdLoaded] = useState(false);
+  const [icdQuery, setIcdQuery] = useState('');
 
   const currentStep = Math.max(0, Math.min(STEPS.length - 1, controlledStep ?? internalStep));
+
+  const ensureIcdCatalogLoaded = () => {
+    if (icdLoaded || icdLoading) return;
+    setIcdLoading(true);
+    loadIcd10Catalog()
+      .then((entries) => {
+        setIcdCatalog(entries);
+        setIcdLoaded(true);
+      })
+      .finally(() => {
+        setIcdLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    if (currentStep === 7) {
+      ensureIcdCatalogLoaded();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep]);
+
+  useEffect(() => {
+    return () => {
+      if (saveStudentTimerRef.current !== null) {
+        window.clearTimeout(saveStudentTimerRef.current);
+      }
+    };
+  }, []);
 
   const goToStep = (nextStep: number) => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, nextStep));
@@ -265,6 +470,219 @@ export const RecordForm: React.FC<RecordFormProps> = ({
     });
   };
 
+  const handleSaveStudentProfileClick = () => {
+    onSaveStudentProfile?.(record.header);
+    setStudentProfileSaved(true);
+    if (saveStudentTimerRef.current !== null) {
+      window.clearTimeout(saveStudentTimerRef.current);
+    }
+    saveStudentTimerRef.current = window.setTimeout(() => {
+      setStudentProfileSaved(false);
+    }, 2500);
+  };
+
+  const handleInsertComorbidity = (item: ComorbidityTemplate) => {
+    if (item.id === 'smoking_alcohol') {
+      updatePast({ habits: appendTemplateLine(record.pastHistory.habits, item.template) });
+    } else {
+      updatePast({ medical: appendTemplateLine(record.pastHistory.medical, item.template) });
+    }
+  };
+
+  const currentClinicalSigns = record.exam.clinicalSigns ?? createEmptyClinicalSigns();
+
+  const updateClinicalSign = <K extends keyof ClinicalSignsState>(
+    key: K,
+    value: ClinicalSignsState[K],
+  ) => {
+    updateExam({
+      clinicalSigns: {
+        ...currentClinicalSigns,
+        [key]: value,
+      },
+    });
+  };
+
+  const handleResetClinicalSigns = () => {
+    updateExam({ clinicalSigns: createEmptyClinicalSigns() });
+  };
+
+  const selectedSubspecialties = record.exam.selectedSubspecialties ?? [];
+  const subspecialtyNotes = record.exam.subspecialtyNotes ?? {};
+
+  const handleToggleSubspecialty = (subId: SubspecialtyId) => {
+    const isSelected = selectedSubspecialties.includes(subId);
+    if (isSelected) {
+      updateExam({
+        selectedSubspecialties: selectedSubspecialties.filter((id) => id !== subId),
+      });
+    } else {
+      const nextSet = new Set<SubspecialtyId>([...selectedSubspecialties, subId]);
+      const ordered = SUBSPECIALTIES_CATALOG.map((item) => item.id).filter((id) => nextSet.has(id));
+      updateExam({ selectedSubspecialties: ordered });
+    }
+  };
+
+  const updateSubspecialtyField = (subId: SubspecialtyId, fieldKey: string, val: string) => {
+    const existingForSub = subspecialtyNotes[subId] ?? {};
+    updateExam({
+      subspecialtyNotes: {
+        ...subspecialtyNotes,
+        [subId]: {
+          ...existingForSub,
+          [fieldKey]: val,
+        },
+      },
+    });
+  };
+
+  const selectedProposedKeys = record.proposedLabs.selectedKeys ?? [];
+
+  const handleToggleProposedLab = (item: ProposedLabCatalogItem) => {
+    const isSelected = selectedProposedKeys.includes(item.key);
+    if (isSelected) {
+      const nextKeys = selectedProposedKeys.filter((k) => k !== item.key);
+      const nextProposalText = removeProposalLine(
+        record.proposedLabs[item.group],
+        item.proposalText,
+      );
+      const nextTables =
+        item.targetType === 'table'
+          ? record.labResults.tables.filter(
+              (tbl) => !(tbl.proposalKey === item.key && isLabTableEmpty(tbl)),
+            )
+          : record.labResults.tables;
+      const nextImaging =
+        item.targetType === 'imaging'
+          ? record.labResults.imagingItems.filter(
+              (img) => !(img.proposalKey === item.key && isImagingItemEmpty(img)),
+            )
+          : record.labResults.imagingItems;
+
+      touchUpdate({
+        proposedLabs: {
+          ...record.proposedLabs,
+          [item.group]: nextProposalText,
+          selectedKeys: nextKeys,
+        },
+        labResults: {
+          ...record.labResults,
+          tables: nextTables,
+          imagingItems: nextImaging,
+        },
+      });
+      return;
+    }
+
+    const nextKeys = [...selectedProposedKeys, item.key];
+    const nextProposalText = appendProposalLine(
+      record.proposedLabs[item.group],
+      item.proposalText,
+    );
+
+    let nextTables = record.labResults.tables;
+    let nextImaging = record.labResults.imagingItems;
+
+    if (item.targetType === 'table') {
+      const alreadyExists = nextTables.some((tbl) => tbl.proposalKey === item.key);
+      if (!alreadyExists) {
+        const preset = LAB_PRESETS.find((p) => p.id === item.presetId);
+        if (preset) {
+          const newTable: LabTable = {
+            id: createLabUniqueId('tbl'),
+            proposalKey: item.key,
+            title: preset.title,
+            subtitle: preset.subtitle ?? '',
+            rows: preset.rows.map((r) => ({
+              ...r,
+              id: createLabUniqueId('row'),
+            })),
+          };
+          nextTables = [...nextTables, newTable];
+        }
+      }
+    } else if (item.targetType === 'imaging') {
+      const alreadyExists = nextImaging.some((img) => img.proposalKey === item.key);
+      if (!alreadyExists) {
+        const newImaging: ImagingItem = {
+          id: createLabUniqueId('img'),
+          proposalKey: item.key,
+          modality: item.modality ?? 'Khác',
+          title: item.defaultTitle ?? item.label,
+          date: '',
+          resultText: '',
+          pendingImage: false,
+        };
+        nextImaging = [...nextImaging, newImaging];
+      }
+    }
+
+    touchUpdate({
+      proposedLabs: {
+        ...record.proposedLabs,
+        [item.group]: nextProposalText,
+        selectedKeys: nextKeys,
+      },
+      labResults: {
+        ...record.labResults,
+        tables: nextTables,
+        imagingItems: nextImaging,
+      },
+    });
+  };
+
+  const icdItems = record.finalDiagnosis.icdItems ?? [];
+
+  const suggestedIcdEntries = useMemo(() => {
+    if (icdCatalog.length === 0) return [];
+    const combinedDiagnosis = `${record.finalDiagnosis.primary}\n${record.finalDiagnosis.secondary}`;
+    return suggestIcd10FromDiagnosis(icdCatalog, combinedDiagnosis, 8);
+  }, [icdCatalog, record.finalDiagnosis.primary, record.finalDiagnosis.secondary]);
+
+  const icdSearchResults = useMemo(() => {
+    if (!icdQuery.trim() || icdCatalog.length === 0) return [];
+    return searchIcd10(icdCatalog, icdQuery, 20);
+  }, [icdCatalog, icdQuery]);
+
+  const updateIcdItems = (nextItems: IcdItem[]) => {
+    touchUpdate({
+      finalDiagnosis: {
+        ...record.finalDiagnosis,
+        icdItems: nextItems,
+        icdCode: formatIcdSummaryCode(nextItems),
+      },
+    });
+  };
+
+  const handleAddIcdEntry = (entry: Icd10Entry, forcedRole?: 'primary' | 'secondary') => {
+    const existing = icdItems.find((it) => it.code === entry.code);
+    if (existing) {
+      if (forcedRole && existing.role !== forcedRole) {
+        updateIcdItems(
+          icdItems.map((it) => (it.code === entry.code ? { ...it, role: forcedRole } : it)),
+        );
+      }
+      return;
+    }
+    const hasPrimary = icdItems.some((it) => it.role === 'primary');
+    const role: 'primary' | 'secondary' = forcedRole ?? (hasPrimary ? 'secondary' : 'primary');
+    updateIcdItems([...icdItems, { code: entry.code, name: entry.name, role }]);
+  };
+
+  const handleToggleIcdRole = (code: string) => {
+    updateIcdItems(
+      icdItems.map((it) =>
+        it.code === code
+          ? { ...it, role: it.role === 'primary' ? 'secondary' : 'primary' }
+          : it,
+      ),
+    );
+  };
+
+  const handleRemoveIcdItem = (code: string) => {
+    updateIcdItems(icdItems.filter((it) => it.code !== code));
+  };
+
   const progressPercent = Math.round(((currentStep + 1) / STEPS.length) * 100);
   const currentStepDef = STEPS[currentStep];
 
@@ -354,6 +772,24 @@ export const RecordForm: React.FC<RecordFormProps> = ({
           <SectionPanel
             title="Thông tin sinh viên & Khung đầu trang bệnh án"
             subtitle="Hiển thị trong bảng khung đầu trang khổ A4 chuẩn ĐH KHSK"
+            action={
+              <button
+                type="button"
+                onClick={handleSaveStudentProfileClick}
+                className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  studentProfileSaved
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
+                    : 'border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200 dark:hover:bg-cyan-900/70'
+                }`}
+              >
+                {studentProfileSaved ? (
+                  <BookmarkCheck className="h-4 w-4" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                <span>{studentProfileSaved ? 'Đã lưu thông tin sinh viên' : 'Lưu thông tin sinh viên'}</span>
+              </button>
+            }
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <TextField
@@ -367,31 +803,31 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 label="Lớp"
                 value={record.header.className}
                 onChange={(v) => updateHeader({ className: v })}
-                placeholder="VD: Y2022"
+                placeholder="Y2022"
               />
               <TextField
                 label="Module / Bộ môn"
                 value={record.header.moduleName}
                 onChange={(v) => updateHeader({ moduleName: v })}
-                placeholder="VD: Module Thần kinh"
+                placeholder="Nội tổng quát"
               />
               <TextField
                 label="Nhóm thực tập"
                 value={record.header.groupName}
                 onChange={(v) => updateHeader({ groupName: v })}
-                placeholder="VD: NHÓM 4"
+                placeholder="Nhóm 1"
               />
               <TextField
                 label="Họ tên sinh viên"
                 value={record.header.studentName}
                 onChange={(v) => updateHeader({ studentName: v })}
-                placeholder="VD: Trần Duy Công Thành"
+                placeholder="Nguyễn Văn A"
               />
               <TextField
                 label="Mã số sinh viên (MSSV)"
                 value={record.header.studentId}
                 onChange={(v) => updateHeader({ studentId: v })}
-                placeholder="VD: 227720101031"
+                placeholder="227720101xxx"
               />
               <TextField
                 label="Điểm / Ghi chú giảng viên"
@@ -411,20 +847,20 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 label="Họ và tên bệnh nhân"
                 value={record.admin.fullName}
                 onChange={(v) => updateAdmin({ fullName: v })}
-                placeholder="VD: Nguyễn Văn Đông"
+                placeholder="NGUYỄN VĂN A"
                 className="sm:col-span-2 lg:col-span-1"
               />
               <TextField
                 label="Năm sinh"
                 value={record.admin.yearOfBirth}
                 onChange={handleYearOfBirthChange}
-                placeholder="VD: 1966"
+                placeholder="1960"
               />
               <TextField
                 label="Tuổi"
                 value={record.admin.age}
                 onChange={(v) => updateAdmin({ age: v })}
-                placeholder="VD: 60"
+                placeholder="66"
               />
               <div className="flex min-w-0 flex-col gap-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -459,7 +895,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 label="Dân tộc"
                 value={record.admin.ethnicity}
                 onChange={(v) => updateAdmin({ ethnicity: v })}
-                placeholder="VD: Kinh"
+                placeholder="Kinh"
               />
               <TextField
                 label="Nghề nghiệp"
@@ -471,38 +907,38 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 label="Địa chỉ"
                 value={record.admin.address}
                 onChange={(v) => updateAdmin({ address: v })}
-                placeholder="VD: Phường An Lạc, TP. Hồ Chí Minh"
+                placeholder="Quận ..., TP. ..."
                 className="sm:col-span-2"
               />
               <TextField
                 label="Người nhà liên hệ"
                 value={record.admin.contactPerson}
                 onChange={(v) => updateAdmin({ contactPerson: v })}
-                placeholder="VD: Bà Trần Thị L. (vợ)"
+                placeholder="VD: Bà Nguyễn Thị B (vợ)"
               />
               <TextField
                 label="Ngày giờ nhập viện"
                 value={record.admin.admissionDateTime}
                 onChange={(v) => updateAdmin({ admissionDateTime: v })}
-                placeholder="VD: 09h45 ngày 23/11/2026"
+                placeholder="VD: 08h00 ngày .../.../2026"
               />
               <TextField
                 label="Ngày giờ làm bệnh án"
                 value={record.admin.examDateTime}
                 onChange={(v) => updateAdmin({ examDateTime: v })}
-                placeholder="VD: 09h00 ngày 25/11/2026"
+                placeholder="VD: 09h00 ngày .../.../2026"
               />
               <TextField
                 label="Khoa / Phòng / Giường"
                 value={record.admin.departmentBed}
                 onChange={(v) => updateAdmin({ departmentBed: v })}
-                placeholder="VD: Nội Thần kinh A3A - Phòng 5 - Giường 12"
+                placeholder="VD: Khoa Nội tổng quát - Phòng ... - Giường ..."
               />
               <TextField
                 label="Mã hồ sơ / Số lưu trữ"
                 value={record.admin.recordCode}
                 onChange={(v) => updateAdmin({ recordCode: v })}
-                placeholder="VD: 26-112345"
+                placeholder="VD: HS-2026-xxx"
               />
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -584,11 +1020,53 @@ export const RecordForm: React.FC<RecordFormProps> = ({
         <div className="flex flex-col gap-4">
           <SectionPanel title="4. Tiền căn">
             <div className="grid grid-cols-1 gap-4">
+              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+                <div className="mb-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Bệnh nền phổ biến (click để chèn mẫu chi tiết)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {COMMON_COMORBIDITIES.map((item) => {
+                    const targetText =
+                      item.id === 'smoking_alcohol'
+                        ? record.pastHistory.habits
+                        : record.pastHistory.medical;
+                    const isAdded = targetText
+                      .toLocaleLowerCase('vi')
+                      .includes(item.template.trim().toLocaleLowerCase('vi'));
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleInsertComorbidity(item)}
+                        title={
+                          item.id === 'smoking_alcohol'
+                            ? 'Chèn mẫu chi tiết vào mục Thói quen sinh hoạt'
+                            : 'Chèn mẫu chi tiết vào mục Tiền căn Nội khoa'
+                        }
+                        className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          isAdded
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                            : 'border-cyan-200 bg-white text-cyan-900 hover:border-cyan-400 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-900 dark:text-cyan-200 dark:hover:border-cyan-500 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {isAdded ? (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                        )}
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <SmartTextarea
                 label="4.1. Bản thân — Nội khoa"
                 value={record.pastHistory.medical}
                 onChange={(v) => updatePast({ medical: v })}
                 rows={3}
+                defaultNormalText={NORMAL_DEFAULTS['pastHistory.medical']}
                 snippets={QUICK_SNIPPETS.pastHistory}
                 placeholder="Tăng huyết áp, Đái tháo đường, bệnh tim mạch, hen/COPD, thuốc đang dùng..."
               />
@@ -597,6 +1075,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.pastHistory.surgical}
                 onChange={(v) => updatePast({ surgical: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['pastHistory.surgical']}
                 snippets={['Chưa ghi nhận tiền căn phẫu thuật hay chấn thương']}
                 placeholder="Tiền sử phẫu thuật, chấn thương..."
               />
@@ -605,6 +1084,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.pastHistory.allergy}
                 onChange={(v) => updatePast({ allergy: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['pastHistory.allergy']}
                 snippets={['Chưa ghi nhận dị ứng thuốc hay thức ăn']}
                 placeholder="Dị ứng thuốc, thức ăn, hóa chất, thời tiết..."
                 helperText="Nếu để trống, hệ thống sẽ nhắc nhẹ trước khi xuất file bệnh án."
@@ -614,6 +1094,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.pastHistory.habits}
                 onChange={(v) => updatePast({ habits: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['pastHistory.habits']}
                 snippets={[
                   'Không hút thuốc lá, không uống rượu bia',
                   'Không dùng thuốc Nam, thuốc Bắc không rõ nguồn gốc',
@@ -626,6 +1107,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                   value={record.pastHistory.family}
                   onChange={(v) => updatePast({ family: v })}
                   rows={2}
+                  defaultNormalText={NORMAL_DEFAULTS['pastHistory.family']}
                   snippets={['Gia đình chưa ghi nhận bệnh lý di truyền hay bệnh mạn tính liên quan']}
                   placeholder="Bệnh lý tương tự hoặc bệnh tim mạch, ĐTĐ, ung thư trong gia đình..."
                 />
@@ -634,6 +1116,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                   value={record.pastHistory.epidemiology}
                   onChange={(v) => updatePast({ epidemiology: v })}
                   rows={2}
+                  defaultNormalText={NORMAL_DEFAULTS['pastHistory.epidemiology']}
                   snippets={['Chưa ghi nhận yếu tố dịch tễ bất thường']}
                   placeholder="Nơi cư trú, tiếp xúc nguồn lây, điều kiện chăm sóc..."
                 />
@@ -649,7 +1132,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
               label="Thời điểm lược qua các cơ quan"
               value={record.reviewOfSystems.dateLabel}
               onChange={(v) => updateRos({ dateLabel: v })}
-              placeholder="VD: 09h00 ngày 25/11/2026"
+              placeholder="VD: 09h00 ngày .../.../2026"
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <SmartTextarea
@@ -657,6 +1140,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.general}
                 onChange={(v) => updateRos({ general: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.general']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
               />
               <SmartTextarea
@@ -664,6 +1148,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.neuro}
                 onChange={(v) => updateRos({ neuro: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.neuro']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
               />
               <SmartTextarea
@@ -671,6 +1156,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.cardio}
                 onChange={(v) => updateRos({ cardio: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.cardio']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
               />
               <SmartTextarea
@@ -678,6 +1164,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.respiratory}
                 onChange={(v) => updateRos({ respiratory: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.respiratory']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
               />
               <SmartTextarea
@@ -685,6 +1172,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.gi}
                 onChange={(v) => updateRos({ gi: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.gi']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
               />
               <SmartTextarea
@@ -692,6 +1180,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.uro}
                 onChange={(v) => updateRos({ uro: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.uro']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
               />
               <SmartTextarea
@@ -699,6 +1188,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.reviewOfSystems.musculoskeletal}
                 onChange={(v) => updateRos({ musculoskeletal: v })}
                 rows={2}
+                defaultNormalText={NORMAL_DEFAULTS['reviewOfSystems.musculoskeletal']}
                 snippets={QUICK_SNIPPETS.reviewOfSystems}
                 className="md:col-span-2"
               />
@@ -817,6 +1307,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
               value={record.exam.generalNote}
               onChange={(v) => updateExam({ generalNote: v })}
               rows={3}
+              defaultNormalText={NORMAL_DEFAULTS['exam.generalNote']}
               snippets={QUICK_SNIPPETS.generalNote}
               placeholder="Da niêm, phù, xuất huyết dưới da, hạch ngoại vi, chi ấm, CRT..."
             />
@@ -828,6 +1319,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
               value={record.exam.headNeck}
               onChange={(v) => updateExam({ headNeck: v })}
               rows={3}
+              defaultNormalText={NORMAL_DEFAULTS['exam.headNeck']}
               snippets={QUICK_SNIPPETS.headNeck}
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -836,6 +1328,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.exam.chestHeart}
                 onChange={(v) => updateExam({ chestHeart: v })}
                 rows={3}
+                defaultNormalText={NORMAL_DEFAULTS['exam.chestHeart']}
                 snippets={QUICK_SNIPPETS.chestHeart}
               />
               <SmartTextarea
@@ -843,6 +1336,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.exam.chestLung}
                 onChange={(v) => updateExam({ chestLung: v })}
                 rows={3}
+                defaultNormalText={NORMAL_DEFAULTS['exam.chestLung']}
                 snippets={QUICK_SNIPPETS.chestLung}
               />
             </div>
@@ -852,6 +1346,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.exam.abdomen}
                 onChange={(v) => updateExam({ abdomen: v })}
                 rows={3}
+                defaultNormalText={NORMAL_DEFAULTS['exam.abdomen']}
                 snippets={QUICK_SNIPPETS.abdomen}
               />
               <SmartTextarea
@@ -859,6 +1354,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 value={record.exam.kidneyUro}
                 onChange={(v) => updateExam({ kidneyUro: v })}
                 rows={3}
+                defaultNormalText={NORMAL_DEFAULTS['exam.kidneyUro']}
                 snippets={QUICK_SNIPPETS.kidneyUro}
               />
             </div>
@@ -867,13 +1363,14 @@ export const RecordForm: React.FC<RecordFormProps> = ({
               value={record.exam.neuroMsk}
               onChange={(v) => updateExam({ neuroMsk: v })}
               rows={5}
+              defaultNormalText={NORMAL_DEFAULTS['exam.neuroMsk']}
               snippets={QUICK_SNIPPETS.neuroMsk}
               actionButton={
                 onOpenCalculators ? (
                   <button
                     type="button"
                     onClick={onOpenCalculators}
-                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200"
+                    className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200"
                   >
                     <Calculator className="h-3.5 w-3.5" />
                     <span>Tính GCS / NIHSS / mRS</span>
@@ -886,8 +1383,102 @@ export const RecordForm: React.FC<RecordFormProps> = ({
               value={record.exam.otherSpecialties}
               onChange={(v) => updateExam({ otherSpecialties: v })}
               rows={3}
+              defaultNormalText={NORMAL_DEFAULTS['exam.otherSpecialties']}
               snippets={QUICK_SNIPPETS.otherSpecialties}
             />
+          </SectionPanel>
+
+          <SectionPanel
+            title="Tick nhanh Nghiệm pháp & Dấu hiệu lâm sàng"
+            subtitle="Chọn nhanh kết quả khám dấu hiệu thực thể — tự động tổng hợp vào Mục 6 khi xem trước A4 và xuất Word"
+            action={
+              <button
+                type="button"
+                onClick={handleResetClinicalSigns}
+                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Đặt lại</span>
+              </button>
+            }
+          >
+            {/* Dấu Babinski 2 bên */}
+            <div className="rounded-xl border border-cyan-200 bg-cyan-50/50 p-3.5 dark:border-slate-700 dark:bg-slate-800/40">
+              <div className="mb-2.5 text-xs font-bold uppercase tracking-wide text-cyan-900 dark:text-cyan-200">
+                Dấu Babinski (Khám riêng từng chân)
+              </div>
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {(
+                  [
+                    { key: 'babinskiLeft', sideLabel: 'Chân Trái' },
+                    { key: 'babinskiRight', sideLabel: 'Chân Phải' },
+                  ] as const
+                ).map(({ key, sideLabel }) => (
+                  <div
+                    key={key}
+                    className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/80"
+                  >
+                    <div className="mb-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      Babinski — {sideLabel}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {BABINSKI_OPTIONS.map((opt) => {
+                        const isActive = currentClinicalSigns[key] === opt.value;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => updateClinicalSign(key, opt.value)}
+                            className={`inline-flex min-h-[34px] cursor-pointer items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${getClinicalChoiceStyle(
+                              opt.value,
+                              isActive,
+                            )}`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Các nghiệm pháp & dấu hiệu khác */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {CLINICAL_SIGN_CONFIGS.map((config) => {
+                const options = config.bilateral ? BILATERAL_SIGN_OPTIONS : SINGLE_SIGN_OPTIONS;
+                const currentValue = currentClinicalSigns[config.key];
+                return (
+                  <div
+                    key={config.key}
+                    className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/30"
+                  >
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      {config.label}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {options.map((opt) => {
+                        const isActive = currentValue === opt.value;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => updateClinicalSign(config.key, opt.value)}
+                            className={`inline-flex min-h-[32px] cursor-pointer items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${getClinicalChoiceStyle(
+                              opt.value,
+                              isActive,
+                            )}`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </SectionPanel>
         </div>
       ) : null}
@@ -1180,6 +1771,102 @@ export const RecordForm: React.FC<RecordFormProps> = ({
               />
             </SectionPanel>
           ) : null}
+
+          {/* Chuyên khoa lẻ (Mở rộng khám chuyên khoa sâu) */}
+          <SectionPanel
+            title="Chuyên khoa lẻ (Mở rộng khám chuyên khoa sâu)"
+            subtitle="Bật chọn 1 hoặc nhiều chuyên khoa lẻ để mở biểu mẫu khám chi tiết kèm mẫu bình thường mặc định"
+            action={
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200">
+                <Layers className="h-3.5 w-3.5" />
+                <span>Đã bật: {selectedSubspecialties.length}/{SUBSPECIALTIES_CATALOG.length}</span>
+              </span>
+            }
+          >
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {SUBSPECIALTIES_CATALOG.map((sub) => {
+                const isSelected = selectedSubspecialties.includes(sub.id);
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => handleToggleSubspecialty(sub.id)}
+                    aria-pressed={isSelected}
+                    className={`flex min-h-[54px] cursor-pointer items-start justify-between gap-2 rounded-xl border p-3 text-left transition-all ${
+                      isSelected
+                        ? 'border-cyan-500 bg-cyan-50/80 text-cyan-950 shadow-2xs dark:border-cyan-400 dark:bg-cyan-950/50 dark:text-cyan-100'
+                        : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-cyan-300 hover:bg-sky-50/70 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold">{sub.name}</div>
+                      <div className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                        {sub.description}
+                      </div>
+                    </div>
+                    <span
+                      className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${
+                        isSelected
+                          ? 'border-cyan-600 bg-cyan-600 text-white dark:border-cyan-400 dark:bg-cyan-500 dark:text-slate-950'
+                          : 'border-slate-300 bg-white text-transparent dark:border-slate-600 dark:bg-slate-900'
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedSubspecialties.length > 0 ? (
+              <div className="mt-2 flex flex-col gap-4">
+                {SUBSPECIALTIES_CATALOG.filter((sub) => selectedSubspecialties.includes(sub.id)).map(
+                  (sub) => {
+                    const currentNotes = subspecialtyNotes[sub.id] ?? {};
+                    return (
+                      <div
+                        key={sub.id}
+                        className="rounded-2xl border border-cyan-200 bg-cyan-50/30 p-4 dark:border-cyan-900/60 dark:bg-slate-900/70"
+                      >
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-100 pb-2.5 dark:border-slate-800">
+                          <div>
+                            <h4 className="text-sm font-bold text-cyan-900 dark:text-cyan-200">
+                              {sub.name}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Các ô để trống sẽ tự dùng mẫu bình thường chuẩn khi xem trước A4 và xuất Word.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSubspecialty(sub.id)}
+                            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                          >
+                            Thu gọn / Tắt mục này
+                          </button>
+                        </div>
+
+                        <div className="flex flex-col gap-3.5">
+                          {sub.fields.map((field) => (
+                            <SmartTextarea
+                              key={field.key}
+                              label={field.label}
+                              value={currentNotes[field.key] ?? ''}
+                              onChange={(val) => updateSubspecialtyField(sub.id, field.key, val)}
+                              rows={2}
+                              defaultNormalText={field.normalDefault}
+                              placeholder={field.placeholder}
+                              snippets={field.snippets}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  },
+                )}
+              </div>
+            ) : null}
+          </SectionPanel>
         </div>
       ) : null}
 
@@ -1262,8 +1949,64 @@ export const RecordForm: React.FC<RecordFormProps> = ({
         <div className="flex flex-col gap-4">
           <SectionPanel
             title="12. Đề nghị cận lâm sàng"
-            subtitle="Chia theo nhóm: Hình ảnh học, Xét nghiệm máu/nước tiểu, và Thăm dò chức năng"
+            subtitle="Tích chọn nhanh để vừa điền đề nghị ở Mục 12 vừa tự động tạo bảng/khung kết quả tương ứng ở Mục 13"
+            action={
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200">
+                <FlaskConical className="h-3.5 w-3.5" />
+                <span>Đã chọn: {selectedProposedKeys.length} mục</span>
+              </span>
+            }
           >
+            <div className="rounded-xl border border-cyan-200 bg-cyan-50/40 p-3.5 dark:border-slate-700 dark:bg-slate-800/40">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wide text-cyan-900 dark:text-cyan-200">
+                    Chọn nhanh CLS đồng bộ với Mục 13 Kết quả
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    Bật chọn sẽ tự tạo bảng xét nghiệm hoặc khung CĐHA bên dưới; bỏ chọn sẽ tự dọn nếu khung còn trống.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-3">
+                {PROPOSED_LAB_GROUPS.map(({ group, title }) => {
+                  const groupItems = PROPOSED_LAB_CATALOG.filter((it) => it.group === group);
+                  return (
+                    <div key={group} className="flex flex-col gap-1.5">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        {title}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {groupItems.map((item) => {
+                          const isSelected = selectedProposedKeys.includes(item.key);
+                          return (
+                            <button
+                              key={item.key}
+                              type="button"
+                              onClick={() => handleToggleProposedLab(item)}
+                              aria-pressed={isSelected}
+                              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                isSelected
+                                  ? 'border-cyan-600 bg-cyan-600 text-white shadow-2xs dark:border-cyan-400 dark:bg-cyan-500 dark:text-slate-950'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:border-cyan-400 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-cyan-500 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              {isSelected ? (
+                                <Check className="h-3.5 w-3.5 shrink-0" />
+                              ) : (
+                                <Plus className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                              )}
+                              <span>{item.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <SmartTextarea
               label="12.1. Chẩn đoán hình ảnh đề nghị"
               value={record.proposedLabs.imaging}
@@ -1339,15 +2082,233 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 placeholder="Các bệnh nền / biến chứng đi kèm..."
               />
               <TextField
-                label="Mã ICD-10 / ICD-11"
+                label="Mã ICD-10 / ICD-11 (Tóm tắt)"
                 value={record.finalDiagnosis.icdCode}
                 onChange={(v) =>
                   touchUpdate({
                     finalDiagnosis: { ...record.finalDiagnosis, icdCode: v },
                   })
                 }
-                placeholder="VD: I63.8, E11.4, I10"
+                placeholder="VD: I63.5 | Kèm: E11.4, I10"
+                helperText="Tự đồng bộ khi gắn mã ICD-10 bên dưới (vẫn có thể sửa tay)."
               />
+            </div>
+
+            {/* Tích hợp tra cứu & gợi ý ICD-10 QĐ 4469/QĐ-BYT */}
+            <div className="rounded-2xl border border-cyan-200 bg-sky-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Mã bệnh ICD-10 (QĐ 4469/QĐ-BYT)
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Gợi ý tự động theo chẩn đoán hoặc tra cứu toàn bộ danh mục 12.218 mã ICD-10 tiếng Việt.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                  {icdLoading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-600" />
+                      <span>Đang tải danh mục ICD-10...</span>
+                    </>
+                  ) : icdLoaded ? (
+                    <span>Sẵn sàng {icdCatalog.length.toLocaleString('vi-VN')} mã ICD-10</span>
+                  ) : (
+                    <span>Chưa tải danh mục</span>
+                  )}
+                </span>
+              </div>
+
+              {/* Hàng chip gợi ý tự động */}
+              <div className="mb-4">
+                <div className="mb-1.5 text-xs font-semibold text-cyan-900 dark:text-cyan-200">
+                  Gợi ý ICD-10 tự động theo chẩn đoán (QĐ 4469/QĐ-BYT):
+                </div>
+                {suggestedIcdEntries.length === 0 ? (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Nhập Bệnh chính hoặc Bệnh kèm theo ở trên để nhận gợi ý mã ICD-10 tự động.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestedIcdEntries.map((entry) => {
+                      const alreadyAdded = icdItems.some((it) => it.code === entry.code);
+                      return (
+                        <button
+                          key={entry.code}
+                          type="button"
+                          onClick={() => handleAddIcdEntry(entry)}
+                          className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-left text-xs transition-colors ${
+                            alreadyAdded
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
+                              : 'border-cyan-300 bg-white text-slate-800 hover:border-cyan-500 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-cyan-500 dark:hover:bg-slate-800'
+                          }`}
+                          title={`Bấm để gắn mã ${entry.code} — ${entry.name}`}
+                        >
+                          {alreadyAdded ? (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                          )}
+                          <span className="font-mono font-bold text-cyan-700 dark:text-cyan-300">
+                            {entry.code}
+                          </span>
+                          <span className="line-clamp-1">{entry.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Ô tra cứu nhanh ICD-10 */}
+              <div className="mb-4">
+                <label
+                  htmlFor="icd10-search-input"
+                  className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Tra cứu nhanh 12.218 mã ICD-10 (hỗ trợ có dấu & không dấu)
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="icd10-search-input"
+                    type="text"
+                    value={icdQuery}
+                    onFocus={ensureIcdCatalogLoaded}
+                    onChange={(e) => setIcdQuery(e.target.value)}
+                    placeholder="Nhập mã (VD: I63.5, E11) hoặc tên bệnh (VD: nhoi mau nao, tang huyet ap)..."
+                    className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white pr-20 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  />
+                  {icdQuery.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() => setIcdQuery('')}
+                      className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    >
+                      Xóa
+                    </button>
+                  ) : null}
+                </div>
+
+                {icdQuery.trim() ? (
+                  <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    {icdSearchResults.length === 0 ? (
+                      <div className="p-3 text-center text-xs text-slate-500 dark:text-slate-400">
+                        {icdLoading
+                          ? 'Đang tải danh mục ICD-10...'
+                          : 'Không tìm thấy mã ICD-10 phù hợp.'}
+                      </div>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {icdSearchResults.map((entry) => {
+                          const existingItem = icdItems.find((it) => it.code === entry.code);
+                          return (
+                            <li
+                              key={entry.code}
+                              className="flex flex-col gap-2 p-2.5 sm:flex-row sm:items-center sm:justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="rounded bg-cyan-100 px-1.5 py-0.5 font-mono text-xs font-bold text-cyan-900 dark:bg-cyan-950 dark:text-cyan-200">
+                                    {entry.code}
+                                  </span>
+                                  {existingItem ? (
+                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                                      Đã gắn ({existingItem.role === 'primary' ? 'Bệnh chính' : 'Bệnh kèm'})
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="mt-1 text-xs text-slate-700 dark:text-slate-200">
+                                  {entry.name}
+                                </p>
+                              </div>
+                              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddIcdEntry(entry, 'primary')}
+                                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200 dark:hover:bg-cyan-900/70"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                  <span>Bệnh chính</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddIcdEntry(entry, 'secondary')}
+                                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                  <span>Bệnh kèm</span>
+                                </button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Danh sách thẻ mã ICD-10 đã gắn */}
+              <div>
+                <div className="mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Danh sách mã ICD-10 đã gắn ({icdItems.length})
+                </div>
+                {icdItems.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-3 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
+                    Chưa gắn mã ICD-10 nào. Bấm chọn từ gợi ý hoặc ô tra cứu ở trên.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {icdItems.map((item) => (
+                      <div
+                        key={item.code}
+                        className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900"
+                      >
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              item.role === 'primary'
+                                ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200'
+                                : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
+                          >
+                            {item.role === 'primary' ? 'Bệnh chính' : 'Bệnh kèm'}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                            {item.code}
+                          </span>
+                          <span className="text-xs text-slate-800 dark:text-slate-100">
+                            {item.name}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleIcdRole(item.code)}
+                            className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                            title="Chuyển vai trò Bệnh chính / Bệnh kèm"
+                          >
+                            <ArrowLeftRight className="h-3 w-3 text-cyan-600 dark:text-cyan-400" />
+                            <span>
+                              {item.role === 'primary' ? 'Chuyển Bệnh kèm' : 'Đặt Bệnh chính'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveIcdItem(item.code)}
+                            className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-medium text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                            aria-label={`Xóa mã ${item.code}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Xóa</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </SectionPanel>
 

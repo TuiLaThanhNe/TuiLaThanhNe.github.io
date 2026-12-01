@@ -19,7 +19,6 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   UserCheck,
@@ -27,7 +26,6 @@ import {
 } from 'lucide-react';
 import {
   createEmptyRecord,
-  createSampleNtkRecord,
   DEFAULT_APP_SETTINGS,
   SPECIALTY_LABELS,
 } from '../data/medicalData';
@@ -446,12 +444,6 @@ export const RecordManagerModal: React.FC<RecordManagerModalProps> = ({
     onClose();
   };
 
-  const handleLoadSample = () => {
-    const sample = createSampleNtkRecord();
-    onCreateRecord(sample);
-    onClose();
-  };
-
   const handleExportJson = async (rec: MedicalRecord) => {
     setBusyId(rec.id);
     setStatusMessage(null);
@@ -519,7 +511,7 @@ export const RecordManagerModal: React.FC<RecordManagerModalProps> = ({
                 Quản lý Danh sách Bệnh án ({records.length})
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tạo mới, nạp ca mẫu, chia sẻ hoặc mở file nháp (.json) qua AirDrop / Zalo
+                Tạo mới, tìm kiếm, chia sẻ hoặc mở file nháp (.json) qua AirDrop / Zalo
               </p>
             </div>
           </div>
@@ -533,7 +525,7 @@ export const RecordManagerModal: React.FC<RecordManagerModalProps> = ({
           </button>
         </div>
 
-        {/* Action bar: Tạo mới + Ca mẫu + Import JSON */}
+        {/* Action bar: Tạo mới + Import JSON */}
         <div className="space-y-3 border-b border-slate-200 bg-sky-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center overflow-hidden rounded-xl border border-cyan-300 bg-white dark:border-cyan-700 dark:bg-slate-900">
@@ -558,15 +550,6 @@ export const RecordManagerModal: React.FC<RecordManagerModalProps> = ({
                 <span>Tạo bệnh án mới</span>
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-3 text-xs font-semibold text-sky-800 transition hover:bg-sky-50 dark:border-sky-700 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-slate-800"
-            >
-              <Sparkles className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-              <span>Nạp ca mẫu Nội Thần kinh</span>
-            </button>
 
             <input
               ref={fileInputRef}
@@ -1087,6 +1070,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="text"
                   value={draft.defaultStudent.school}
                   onChange={(e) => updateStudent('school', e.target.value)}
+                  placeholder="TRƯỜNG ĐẠI HỌC KHOA HỌC SỨC KHỎE"
                   className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
@@ -1103,7 +1087,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="text"
                   value={draft.defaultStudent.className}
                   onChange={(e) => updateStudent('className', e.target.value)}
-                  placeholder="Ví dụ: Y2022"
+                  placeholder="Y2022"
                   className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
@@ -1120,7 +1104,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="text"
                   value={draft.defaultStudent.moduleName}
                   onChange={(e) => updateStudent('moduleName', e.target.value)}
-                  placeholder="Ví dụ: Thần kinh"
+                  placeholder="Nội tổng quát"
                   className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
@@ -1137,7 +1121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="text"
                   value={draft.defaultStudent.groupName}
                   onChange={(e) => updateStudent('groupName', e.target.value)}
-                  placeholder="Ví dụ: Nhóm 4"
+                  placeholder="Nhóm 1"
                   className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
@@ -1154,7 +1138,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="text"
                   value={draft.defaultStudent.studentId}
                   onChange={(e) => updateStudent('studentId', e.target.value)}
-                  placeholder="Ví dụ: 227720101031"
+                  placeholder="227720101xxx"
                   className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
@@ -1171,7 +1155,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="text"
                   value={draft.defaultStudent.studentName}
                   onChange={(e) => updateStudent('studentName', e.target.value)}
-                  placeholder="Ví dụ: Trần Duy Công Thành"
+                  placeholder="Nguyễn Văn A"
                   className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>

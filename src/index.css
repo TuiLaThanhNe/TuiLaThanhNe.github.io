@@ -42,6 +42,75 @@
   --paper-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
 }
 
+html.dark {
+  color-scheme: dark;
+}
+
+/* Tùy chỉnh thanh cuộn cho toàn trang, textarea, panel cuộn và bảng xem trước */
+*,
+*::before,
+*::after {
+  scrollbar-width: thin;
+  scrollbar-color: #93c5fd #f0f9ff;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #93c5fd #f0f9ff;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: #f0f9ff;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #93c5fd;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #0ea5e9;
+}
+
+::-webkit-scrollbar-corner {
+  background-color: #f0f9ff;
+}
+
+html.dark,
+html.dark * {
+  scrollbar-color: #295273 #0f1f2e;
+}
+
+html.dark::-webkit-scrollbar-track,
+html.dark *::-webkit-scrollbar-track {
+  background-color: #0f1f2e;
+}
+
+html.dark::-webkit-scrollbar-thumb,
+html.dark *::-webkit-scrollbar-thumb {
+  background-color: #295273;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html.dark::-webkit-scrollbar-thumb:hover,
+html.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: #38bdf8;
+}
+
+html.dark::-webkit-scrollbar-corner,
+html.dark *::-webkit-scrollbar-corner {
+  background-color: #0f1f2e;
+}
+
 @layer base {
   html {
     font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -114,6 +183,7 @@
   #root,
   main,
   section,
+  .print-only,
   .print-container {
     background: #ffffff !important;
     color: #000000 !important;

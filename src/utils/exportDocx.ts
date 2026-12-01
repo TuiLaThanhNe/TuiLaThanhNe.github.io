@@ -26,6 +26,7 @@ import { saveAs } from 'file-saver';
 import { SPECIALTY_LABELS } from '../data/medicalData';
 import type {
   ExportOptions,
+  IcdItem,
   ImagingItem,
   LabRow,
   LabTable,
@@ -34,7 +35,10 @@ import type {
 import {
   calculateBmiAsia,
   evaluateLabValue,
+  formatClinicalSignsSummary,
+  formatSubspecialtySections,
   prepareExportRecord,
+  resolveNormalText,
 } from './clinical';
 import { getImageDataUrl } from './storage';
 
@@ -630,6 +634,99 @@ function buildSpecialtyExamSection(record: MedicalRecord): FileChild[] {
   ];
 }
 
+function buildClinicalSignsSection(record: MedicalRecord): FileChild[] {
+  const lines = formatClinicalSignsSummary(record.exam.clinicalSigns);
+  if (lines.length === 0) {
+    return [];
+  }
+
+  return [
+    subHeading('Nghiệm pháp & Dấu hiệu lâm sàng'),
+    ...lines.map((line) => {
+      const sepIdx = line.indexOf(': ');
+      if (sepIdx > 0) {
+        const label = line.slice(0, sepIdx);
+        const value = line.slice(sepIdx + 2);
+        return makeParagraph(
+          [makeRun(`- ${label}: `, { bold: true }), makeRun(value)],
+          { indentLeft: 240, spacingAfter: 45 }
+        );
+      }
+      return makeParagraph([makeRun(`- ${line}`)], {
+        indentLeft: 240,
+        spacingAfter: 45,
+      });
+    }),
+  ];
+}
+
+function buildSubspecialtyExamSection(record: MedicalRecord): FileChild[] {
+  const sections = formatSubspecialtySections(record);
+  if (sections.length === 0) {
+    return [];
+  }
+
+  const elements: FileChild[] = [subHeading('Khám chuyên khoa lẻ')];
+  for (const section of sections) {
+    elements.push(
+      makeParagraph([makeRun(section.title, { bold: true })], {
+        indentLeft: 240,
+        spacingBefore: 70,
+        spacingAfter: 35,
+        keepNext: true,
+      })
+    );
+    for (const item of section.items) {
+      elements.push(
+        ...multilineParagraphs(item.text, {
+          indentLeft: 360,
+          prefixLabel: `- ${item.label}`,
+        })
+      );
+    }
+  }
+
+  return elements;
+}
+
+function buildIcdItemsElements(icdItems?: IcdItem[]): FileChild[] {
+  if (!icdItems || icdItems.length === 0) {
+    return [];
+  }
+
+  const validItems = icdItems.filter(
+    (item) => item.code?.trim() || item.name?.trim()
+  );
+  if (validItems.length === 0) {
+    return [];
+  }
+
+  const elements: FileChild[] = [
+    makeParagraph(
+      [makeRun('Danh mục mã ICD-10 (QĐ 4469/QĐ-BYT):', { bold: true })],
+      { spacingBefore: 40, spacingAfter: 35, keepNext: true }
+    ),
+  ];
+
+  for (const item of validItems) {
+    const roleLabel = item.role === 'primary' ? 'Bệnh chính' : 'Bệnh kèm';
+    const codeText = item.code?.trim() || '—';
+    const nameText = item.name?.trim() || '';
+    elements.push(
+      makeParagraph(
+        [
+          makeRun(`- [${roleLabel}] `),
+          makeRun(codeText, { bold: true }),
+          ...(nameText ? [makeRun(` – ${nameText}`)] : []),
+        ],
+        { indentLeft: 240, spacingAfter: 40 }
+      )
+    );
+  }
+
+  return elements;
+}
+
 function buildLabResultCell(
   row: LabRow,
   widthTwips: number
@@ -1170,16 +1267,37 @@ export async function buildRecordDocxBlob(
     // 4. Tiền căn
     sectionHeading(4, 'Tiền căn'),
     subHeading('4.1. Bản thân'),
-    ...bulletItem('Nội khoa', prepared.pastHistory.medical),
-    ...bulletItem('Ngoại khoa', prepared.pastHistory.surgical),
-    ...bulletItem('Dị ứng', prepared.pastHistory.allergy),
-    ...bulletItem('Thói quen sinh hoạt', prepared.pastHistory.habits),
-    ...multilineParagraphs(prepared.pastHistory.family, {
-      prefixLabel: '4.2. Gia đình',
-    }),
-    ...multilineParagraphs(prepared.pastHistory.epidemiology, {
-      prefixLabel: '4.3. Dịch tễ & hoàn cảnh xã hội',
-    }),
+    ...bulletItem(
+      'Nội khoa',
+      resolveNormalText('pastHistory.medical', prepared.pastHistory.medical)
+    ),
+    ...bulletItem(
+      'Ngoại khoa',
+      resolveNormalText('pastHistory.surgical', prepared.pastHistory.surgical)
+    ),
+    ...bulletItem(
+      'Dị ứng',
+      resolveNormalText('pastHistory.allergy', prepared.pastHistory.allergy)
+    ),
+    ...bulletItem(
+      'Thói quen sinh hoạt',
+      resolveNormalText('pastHistory.habits', prepared.pastHistory.habits)
+    ),
+    ...multilineParagraphs(
+      resolveNormalText('pastHistory.family', prepared.pastHistory.family),
+      {
+        prefixLabel: '4.2. Gia đình',
+      }
+    ),
+    ...multilineParagraphs(
+      resolveNormalText(
+        'pastHistory.epidemiology',
+        prepared.pastHistory.epidemiology
+      ),
+      {
+        prefixLabel: '4.3. Dịch tễ & hoàn cảnh xã hội',
+      }
+    ),
 
     // 5. Lược qua các hệ cơ quan
     sectionHeading(
@@ -1190,13 +1308,46 @@ export async function buildRecordDocxBlob(
           : ''
       }`
     ),
-    ...bulletItem('Toàn thân', prepared.reviewOfSystems.general),
-    ...bulletItem('Thần kinh', prepared.reviewOfSystems.neuro),
-    ...bulletItem('Tim mạch', prepared.reviewOfSystems.cardio),
-    ...bulletItem('Hô hấp', prepared.reviewOfSystems.respiratory),
-    ...bulletItem('Tiêu hóa', prepared.reviewOfSystems.gi),
-    ...bulletItem('Tiết niệu', prepared.reviewOfSystems.uro),
-    ...bulletItem('Cơ xương khớp', prepared.reviewOfSystems.musculoskeletal),
+    ...bulletItem(
+      'Toàn thân',
+      resolveNormalText(
+        'reviewOfSystems.general',
+        prepared.reviewOfSystems.general
+      )
+    ),
+    ...bulletItem(
+      'Thần kinh',
+      resolveNormalText('reviewOfSystems.neuro', prepared.reviewOfSystems.neuro)
+    ),
+    ...bulletItem(
+      'Tim mạch',
+      resolveNormalText(
+        'reviewOfSystems.cardio',
+        prepared.reviewOfSystems.cardio
+      )
+    ),
+    ...bulletItem(
+      'Hô hấp',
+      resolveNormalText(
+        'reviewOfSystems.respiratory',
+        prepared.reviewOfSystems.respiratory
+      )
+    ),
+    ...bulletItem(
+      'Tiêu hóa',
+      resolveNormalText('reviewOfSystems.gi', prepared.reviewOfSystems.gi)
+    ),
+    ...bulletItem(
+      'Tiết niệu',
+      resolveNormalText('reviewOfSystems.uro', prepared.reviewOfSystems.uro)
+    ),
+    ...bulletItem(
+      'Cơ xương khớp',
+      resolveNormalText(
+        'reviewOfSystems.musculoskeletal',
+        prepared.reviewOfSystems.musculoskeletal
+      )
+    ),
 
     // 6. Khám lâm sàng
     sectionHeading(
@@ -1208,17 +1359,42 @@ export async function buildRecordDocxBlob(
       }`
     ),
     subHeading('6.1. Khám tổng quát & Dấu hiệu sinh tồn'),
-    ...multilineParagraphs(prepared.exam.generalNote),
+    ...multilineParagraphs(
+      resolveNormalText('exam.generalNote', prepared.exam.generalNote)
+    ),
     buildVitalsTable(prepared),
     makeParagraph('', { spacingAfter: 40 }),
     subHeading('6.2. Khám các cơ quan'),
-    ...bulletItem('Đầu – mặt – cổ', prepared.exam.headNeck),
-    ...bulletItem('Ngực – Tim mạch', prepared.exam.chestHeart),
-    ...bulletItem('Hô hấp – Phổi', prepared.exam.chestLung),
-    ...bulletItem('Bụng', prepared.exam.abdomen),
-    ...bulletItem('Thận – Tiết niệu', prepared.exam.kidneyUro),
-    ...bulletItem('Thần kinh – Cơ xương khớp', prepared.exam.neuroMsk),
-    ...bulletItem('Chuyên khoa khác', prepared.exam.otherSpecialties),
+    ...bulletItem(
+      'Đầu – mặt – cổ',
+      resolveNormalText('exam.headNeck', prepared.exam.headNeck)
+    ),
+    ...bulletItem(
+      'Ngực – Tim mạch',
+      resolveNormalText('exam.chestHeart', prepared.exam.chestHeart)
+    ),
+    ...bulletItem(
+      'Hô hấp – Phổi',
+      resolveNormalText('exam.chestLung', prepared.exam.chestLung)
+    ),
+    ...bulletItem(
+      'Bụng',
+      resolveNormalText('exam.abdomen', prepared.exam.abdomen)
+    ),
+    ...bulletItem(
+      'Thận – Tiết niệu',
+      resolveNormalText('exam.kidneyUro', prepared.exam.kidneyUro)
+    ),
+    ...bulletItem(
+      'Thần kinh – Cơ xương khớp',
+      resolveNormalText('exam.neuroMsk', prepared.exam.neuroMsk)
+    ),
+    ...bulletItem(
+      'Chuyên khoa khác',
+      resolveNormalText('exam.otherSpecialties', prepared.exam.otherSpecialties)
+    ),
+    ...buildClinicalSignsSection(prepared),
+    ...buildSubspecialtyExamSection(prepared),
     ...buildSpecialtyExamSection(prepared),
 
     // 7. Tóm tắt bệnh án
@@ -1261,6 +1437,7 @@ export async function buildRecordDocxBlob(
     ...multilineParagraphs(prepared.finalDiagnosis.icdCode, {
       prefixLabel: 'Mã ICD-10 / ICD-11',
     }),
+    ...buildIcdItemsElements(prepared.finalDiagnosis.icdItems),
 
     // 15. Điều trị
     sectionHeading(15, 'Điều trị'),

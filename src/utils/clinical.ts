@@ -1,5 +1,129 @@
-import type { ExportOptions, LabAlignment, MedicalRecord } from '../types/record';
-import { SPECIALTY_LABELS } from '../data/medicalData';
+import type {
+  BabinskiResult,
+  ClinicalSignChoice,
+  ClinicalSignsState,
+  ExportOptions,
+  LabAlignment,
+  MedicalRecord,
+} from '../types/record';
+import {
+  NORMAL_DEFAULTS,
+  SPECIALTY_LABELS,
+  SUBSPECIALTIES_CATALOG,
+} from '../data/medicalData';
+
+/**
+ * Trả về giá trị người dùng đã nhập hoặc văn bản mặc định bình thường tương ứng khi ô được để trống.
+ */
+export function resolveNormalText(fieldKey: string, value: string): string {
+  if (value.trim() !== '') {
+    return value;
+  }
+  return NORMAL_DEFAULTS[fieldKey] ?? '';
+}
+
+const BABINSKI_LABELS: Record<Exclude<BabinskiResult, ''>, string> = {
+  flexor: 'Gập lòng âm tính (-)',
+  extensor: 'Ngón cái duỗi lưng dương tính (+)',
+  mute: 'Không phản ứng (câm)',
+};
+
+const CLINICAL_SIGN_CHOICE_LABELS: Record<Exclude<ClinicalSignChoice, ''>, string> = {
+  neg: 'Âm tính (-)',
+  pos: 'Dương tính (+)',
+  pos_left: 'Dương tính bên Trái (+)',
+  pos_right: 'Dương tính bên Phải (+)',
+  pos_both: 'Dương tính hai bên (+)',
+};
+
+const CLINICAL_SIGN_FIELD_LABELS: ReadonlyArray<{
+  key: Exclude<keyof ClinicalSignsState, 'babinskiLeft' | 'babinskiRight'>;
+  label: string;
+}> = [
+  { key: 'murphy', label: 'Nghiệm pháp Murphy' },
+  { key: 'mcburney', label: 'Điểm McBurney' },
+  { key: 'blumberg', label: 'Phản ứng dội (Blumberg)' },
+  { key: 'abdominalGuarding', label: 'Đề kháng thành bụng' },
+  { key: 'kidneyTouch', label: 'Chạm thận' },
+  { key: 'tinel', label: 'Dấu Tinel' },
+  { key: 'phalen', label: 'Nghiệm pháp Phalen' },
+  { key: 'meningealSigns', label: 'Dấu màng não (Kernig/Brudzinski)' },
+  { key: 'lasegue', label: 'Nghiệm pháp Lasègue' },
+  { key: 'hoffmann', label: 'Dấu Hoffmann' },
+  { key: 'harzer', label: 'Dấu Harzer' },
+  { key: 'thrill', label: 'Rung miêu' },
+  { key: 'pittingEdema', label: 'Phù ấn lõm' },
+];
+
+/**
+ * Xuất danh sách các nghiệm pháp / dấu hiệu lâm sàng đã được đánh dấu, phân biệt rõ Babinski Trái/Phải.
+ */
+export function formatClinicalSignsSummary(signs?: ClinicalSignsState): string[] {
+  if (!signs) {
+    return [];
+  }
+
+  const lines: string[] = [];
+
+  if (signs.babinskiLeft) {
+    lines.push(`Babinski Trái: ${BABINSKI_LABELS[signs.babinskiLeft]}`);
+  }
+  if (signs.babinskiRight) {
+    lines.push(`Babinski Phải: ${BABINSKI_LABELS[signs.babinskiRight]}`);
+  }
+
+  for (const item of CLINICAL_SIGN_FIELD_LABELS) {
+    const choice = signs[item.key];
+    if (choice) {
+      lines.push(`${item.label}: ${CLINICAL_SIGN_CHOICE_LABELS[choice]}`);
+    }
+  }
+
+  return lines;
+}
+
+/**
+ * Tổng hợp các phần khám chuyên khoa lẻ đã chọn (ô để trống tự lấy giá trị bình thường mặc định).
+ */
+export function formatSubspecialtySections(
+  record: MedicalRecord,
+): Array<{ id: string; title: string; items: Array<{ label: string; text: string }> }> {
+  const selected = record.exam.selectedSubspecialties ?? [];
+  if (selected.length === 0) {
+    return [];
+  }
+
+  const notes = record.exam.subspecialtyNotes ?? {};
+  const sections: Array<{
+    id: string;
+    title: string;
+    items: Array<{ label: string; text: string }>;
+  }> = [];
+
+  for (const subId of selected) {
+    const def = SUBSPECIALTIES_CATALOG.find((item) => item.id === subId);
+    if (!def) {
+      continue;
+    }
+
+    const subNotes = notes[def.id] ?? {};
+    const items = def.fields.map((field) => {
+      const raw = subNotes[field.key] ?? '';
+      return {
+        label: field.label,
+        text: raw.trim() !== '' ? raw.trim() : field.normalDefault,
+      };
+    });
+
+    sections.push({
+      id: def.id,
+      title: def.name,
+      items,
+    });
+  }
+
+  return sections;
+}
 
 function parseLocaleNumber(raw: string): number | null {
   const cleaned = raw.trim().replace(/\s+/g, '').replace(',', '.');
@@ -190,13 +314,13 @@ export function generateAutoSummary(record: MedicalRecord): string {
     tccnParts.push(firstNonEmptySentence(record.history.onsetToAdmission, 320));
   }
   const rosItems = [
-    record.reviewOfSystems.general,
-    record.reviewOfSystems.neuro,
-    record.reviewOfSystems.cardio,
-    record.reviewOfSystems.respiratory,
-    record.reviewOfSystems.gi,
-    record.reviewOfSystems.uro,
-    record.reviewOfSystems.musculoskeletal,
+    resolveNormalText('reviewOfSystems.general', record.reviewOfSystems.general),
+    resolveNormalText('reviewOfSystems.neuro', record.reviewOfSystems.neuro),
+    resolveNormalText('reviewOfSystems.cardio', record.reviewOfSystems.cardio),
+    resolveNormalText('reviewOfSystems.respiratory', record.reviewOfSystems.respiratory),
+    resolveNormalText('reviewOfSystems.gi', record.reviewOfSystems.gi),
+    resolveNormalText('reviewOfSystems.uro', record.reviewOfSystems.uro),
+    resolveNormalText('reviewOfSystems.musculoskeletal', record.reviewOfSystems.musculoskeletal),
   ]
     .map((item) => item.trim())
     .filter(Boolean);
@@ -224,17 +348,19 @@ export function generateAutoSummary(record: MedicalRecord): string {
   }
 
   const examFindings = [
-    record.exam.generalNote,
-    record.exam.headNeck,
-    record.exam.chestHeart,
-    record.exam.chestLung,
-    record.exam.abdomen,
-    record.exam.kidneyUro,
-    record.exam.neuroMsk,
-    record.exam.otherSpecialties,
+    resolveNormalText('exam.generalNote', record.exam.generalNote),
+    resolveNormalText('exam.headNeck', record.exam.headNeck),
+    resolveNormalText('exam.chestHeart', record.exam.chestHeart),
+    resolveNormalText('exam.chestLung', record.exam.chestLung),
+    resolveNormalText('exam.abdomen', record.exam.abdomen),
+    resolveNormalText('exam.kidneyUro', record.exam.kidneyUro),
+    resolveNormalText('exam.neuroMsk', record.exam.neuroMsk),
+    resolveNormalText('exam.otherSpecialties', record.exam.otherSpecialties),
   ]
     .map((item) => firstNonEmptySentence(item, 180))
     .filter(Boolean);
+
+  const clinicalSignLines = formatClinicalSignsSummary(record.exam.clinicalSigns);
 
   const tcttParts: string[] = [];
   if (vitalTokens.length > 0) {
@@ -243,14 +369,23 @@ export function generateAutoSummary(record: MedicalRecord): string {
   if (examFindings.length > 0) {
     tcttParts.push(examFindings.join(' '));
   }
+  if (clinicalSignLines.length > 0) {
+    tcttParts.push(`Nghiệm pháp ghi nhận: ${clinicalSignLines.join('; ')}.`);
+  }
 
   // Tiền căn
+  const pastMedical = resolveNormalText('pastHistory.medical', record.pastHistory.medical).trim();
+  const pastSurgical = resolveNormalText('pastHistory.surgical', record.pastHistory.surgical).trim();
+  const pastAllergy = resolveNormalText('pastHistory.allergy', record.pastHistory.allergy).trim();
+  const pastHabits = resolveNormalText('pastHistory.habits', record.pastHistory.habits).trim();
+  const pastFamily = resolveNormalText('pastHistory.family', record.pastHistory.family).trim();
+
   const historyParts = [
-    record.pastHistory.medical.trim() ? `Nội khoa: ${firstNonEmptySentence(record.pastHistory.medical, 180)}` : '',
-    record.pastHistory.surgical.trim() ? `Ngoại khoa: ${firstNonEmptySentence(record.pastHistory.surgical, 120)}` : '',
-    record.pastHistory.allergy.trim() ? `Dị ứng: ${firstNonEmptySentence(record.pastHistory.allergy, 100)}` : '',
-    record.pastHistory.habits.trim() ? `Thói quen: ${firstNonEmptySentence(record.pastHistory.habits, 120)}` : '',
-    record.pastHistory.family.trim() ? `Gia đình: ${firstNonEmptySentence(record.pastHistory.family, 100)}` : '',
+    pastMedical ? `Nội khoa: ${firstNonEmptySentence(pastMedical, 180)}` : '',
+    pastSurgical ? `Ngoại khoa: ${firstNonEmptySentence(pastSurgical, 120)}` : '',
+    pastAllergy ? `Dị ứng: ${firstNonEmptySentence(pastAllergy, 100)}` : '',
+    pastHabits ? `Thói quen: ${firstNonEmptySentence(pastHabits, 120)}` : '',
+    pastFamily ? `Gia đình: ${firstNonEmptySentence(pastFamily, 100)}` : '',
   ].filter(Boolean);
 
   // Dữ liệu chuyên khoa (Ngoại / Sản / Nhi)
@@ -304,7 +439,7 @@ export function generateAutoSummary(record: MedicalRecord): string {
 }
 
 /**
- * Ẩn danh họ tên bệnh nhân theo chuẩn bệnh án giảng dạy (VD: "Nguyễn Văn Đông" -> "NGUYỄN VĂN Đ.").
+ * Ẩn danh họ tên bệnh nhân theo chuẩn bệnh án giảng dạy (VD: "Nguyễn Văn An" -> "NGUYỄN VĂN A.").
  */
 export function anonymizePatientName(fullName: string): string {
   const cleaned = fullName.trim().replace(/\s+/g, ' ');
@@ -453,13 +588,58 @@ function stripPhoneNumbers(text: string): string {
 }
 
 /**
- * Tạo bản sao bệnh án đã xử lý theo tùy chọn xuất (ẩn danh, lọc dòng CLS trống, ẩn ảnh).
+ * Tạo bản sao bệnh án đã xử lý theo tùy chọn xuất (điền mặc định bình thường cho ô để trống, ẩn danh, lọc dòng CLS trống, ẩn ảnh).
  */
 export function prepareExportRecord(
   record: MedicalRecord,
   options: ExportOptions,
 ): MedicalRecord {
   const copy: MedicalRecord = JSON.parse(JSON.stringify(record)) as MedicalRecord;
+
+  copy.pastHistory.medical = resolveNormalText('pastHistory.medical', copy.pastHistory.medical);
+  copy.pastHistory.surgical = resolveNormalText('pastHistory.surgical', copy.pastHistory.surgical);
+  copy.pastHistory.allergy = resolveNormalText('pastHistory.allergy', copy.pastHistory.allergy);
+  copy.pastHistory.habits = resolveNormalText('pastHistory.habits', copy.pastHistory.habits);
+  copy.pastHistory.family = resolveNormalText('pastHistory.family', copy.pastHistory.family);
+  copy.pastHistory.epidemiology = resolveNormalText(
+    'pastHistory.epidemiology',
+    copy.pastHistory.epidemiology,
+  );
+
+  copy.reviewOfSystems.general = resolveNormalText(
+    'reviewOfSystems.general',
+    copy.reviewOfSystems.general,
+  );
+  copy.reviewOfSystems.neuro = resolveNormalText(
+    'reviewOfSystems.neuro',
+    copy.reviewOfSystems.neuro,
+  );
+  copy.reviewOfSystems.cardio = resolveNormalText(
+    'reviewOfSystems.cardio',
+    copy.reviewOfSystems.cardio,
+  );
+  copy.reviewOfSystems.respiratory = resolveNormalText(
+    'reviewOfSystems.respiratory',
+    copy.reviewOfSystems.respiratory,
+  );
+  copy.reviewOfSystems.gi = resolveNormalText('reviewOfSystems.gi', copy.reviewOfSystems.gi);
+  copy.reviewOfSystems.uro = resolveNormalText('reviewOfSystems.uro', copy.reviewOfSystems.uro);
+  copy.reviewOfSystems.musculoskeletal = resolveNormalText(
+    'reviewOfSystems.musculoskeletal',
+    copy.reviewOfSystems.musculoskeletal,
+  );
+
+  copy.exam.generalNote = resolveNormalText('exam.generalNote', copy.exam.generalNote);
+  copy.exam.headNeck = resolveNormalText('exam.headNeck', copy.exam.headNeck);
+  copy.exam.chestHeart = resolveNormalText('exam.chestHeart', copy.exam.chestHeart);
+  copy.exam.chestLung = resolveNormalText('exam.chestLung', copy.exam.chestLung);
+  copy.exam.abdomen = resolveNormalText('exam.abdomen', copy.exam.abdomen);
+  copy.exam.kidneyUro = resolveNormalText('exam.kidneyUro', copy.exam.kidneyUro);
+  copy.exam.neuroMsk = resolveNormalText('exam.neuroMsk', copy.exam.neuroMsk);
+  copy.exam.otherSpecialties = resolveNormalText(
+    'exam.otherSpecialties',
+    copy.exam.otherSpecialties,
+  );
 
   if (options.anonymize) {
     copy.admin.fullName = copy.admin.fullName.trim()
