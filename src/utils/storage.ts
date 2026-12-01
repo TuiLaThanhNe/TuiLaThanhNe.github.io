@@ -12,6 +12,58 @@ const IMAGE_DB_VERSION = 1;
 const MAX_IMAGE_DIMENSION = 1400;
 const JPEG_QUALITY = 0.82;
 
+export function isLegacyOldPatientRecord(rec: MedicalRecord): boolean {
+  if (!rec || typeof rec !== 'object') {
+    return false;
+  }
+
+  if (rec.id?.startsWith('rec_ntk')) {
+    return true;
+  }
+
+  const combined = [
+    rec.title,
+    rec.admin?.fullName,
+    rec.admin?.address,
+    rec.admin?.departmentBed,
+    rec.admin?.recordCode,
+    rec.admin?.contactPerson,
+    rec.header?.studentName,
+    rec.header?.studentId,
+  ]
+    .filter((value): value is string => typeof value === 'string' && value.length > 0)
+    .join(' ')
+    .toLowerCase();
+
+  const legacyTokens = [
+    'nguyễn văn đông',
+    'nguyễn văn đ.',
+    'trần duy công thành',
+    '227720101031',
+    'mh-2026-ntk-001',
+    'ca mẫu minh họa nội thần kinh',
+    'kinh dương vương',
+    'trần thị l.',
+    'nhân dân 115',
+  ];
+
+  if (legacyTokens.some((token) => combined.includes(token))) {
+    return true;
+  }
+
+  if (combined.includes('nguyễn văn a')) {
+    const hasSampleContext =
+      rec.admin?.recordCode === 'MH-2026-NTK-001' ||
+      rec.title?.toLowerCase().includes('ca mẫu minh họa') ||
+      rec.header?.studentId === '227720101xxx';
+    if (hasSampleContext) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function loadRecords(): MedicalRecord[] {
   try {
     const raw = localStorage.getItem(RECORDS_STORAGE_KEY);
@@ -19,7 +71,31 @@ export function loadRecords(): MedicalRecord[] {
       return [];
     }
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as MedicalRecord[]) : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    const records = parsed as MedicalRecord[];
+    const removedIds = new Set<string>();
+    const cleaned = records.filter((rec) => {
+      if (isLegacyOldPatientRecord(rec)) {
+        if (rec?.id) {
+          removedIds.add(rec.id);
+        }
+        return false;
+      }
+      return true;
+    });
+
+    if (cleaned.length !== records.length) {
+      localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(cleaned));
+      const activeId = localStorage.getItem(ACTIVE_RECORD_KEY);
+      if (activeId && removedIds.has(activeId)) {
+        localStorage.removeItem(ACTIVE_RECORD_KEY);
+      }
+    }
+
+    return cleaned;
   } catch {
     return [];
   }
@@ -49,6 +125,16 @@ export function saveActiveRecordId(id: string): void {
   }
 }
 
+const LEGACY_STUDENT_TOKENS = ['trần duy công thành', '227720101031'];
+
+function containsLegacyStudentToken(value: unknown): boolean {
+  if (typeof value !== 'string' || !value) {
+    return false;
+  }
+  const lower = value.toLowerCase();
+  return LEGACY_STUDENT_TOKENS.some((token) => lower.includes(token));
+}
+
 export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -59,7 +145,25 @@ export function loadSettings(): AppSettings {
       };
     }
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
-    return {
+    const defaultStudent: MedicalRecord['header'] = {
+      ...DEFAULT_APP_SETTINGS.defaultStudent,
+      ...(parsed.defaultStudent ?? {}),
+    };
+
+    const hasLegacyStudent = Object.values(defaultStudent).some(containsLegacyStudentToken);
+    if (hasLegacyStudent) {
+      (Object.keys(defaultStudent) as Array<keyof MedicalRecord['header']>).forEach((key) => {
+        if (
+          key === 'studentName' ||
+          key === 'studentId' ||
+          containsLegacyStudentToken(defaultStudent[key])
+        ) {
+          defaultStudent[key] = '';
+        }
+      });
+    }
+
+    const settings: AppSettings = {
       googleClientId:
         typeof parsed.googleClientId === 'string'
           ? parsed.googleClientId
@@ -68,11 +172,14 @@ export function loadSettings(): AppSettings {
         typeof parsed.darkMode === 'boolean'
           ? parsed.darkMode
           : DEFAULT_APP_SETTINGS.darkMode,
-      defaultStudent: {
-        ...DEFAULT_APP_SETTINGS.defaultStudent,
-        ...(parsed.defaultStudent ?? {}),
-      },
+      defaultStudent,
     };
+
+    if (hasLegacyStudent) {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    }
+
+    return settings;
   } catch {
     return {
       ...DEFAULT_APP_SETTINGS,

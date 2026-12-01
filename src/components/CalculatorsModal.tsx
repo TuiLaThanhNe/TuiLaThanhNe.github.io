@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Baby,
   Brain,
   Calculator,
   Check,
+  ChevronUp,
   Copy,
   HeartPulse,
   PlusCircle,
@@ -285,7 +286,11 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<CalculatorId>(initialTab);
   const [target, setTarget] = useState<CalculatorInsertTarget>('neuroMsk');
+  const [targetMenuOpen, setTargetMenuOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(1);
   const [copied, setCopied] = useState(false);
+  const targetMenuRef = useRef<HTMLDivElement | null>(null);
+  const targetTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // 1. GCS
   const [gcsE, setGcsE] = useState(4);
@@ -334,7 +339,10 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
   });
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setTargetMenuOpen(false);
+      return;
+    }
     if (defaultSpecialty === 'san') {
       setActiveTab('bishop');
       setTarget('sanPelvic');
@@ -350,11 +358,35 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (targetMenuOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          setTargetMenuOpen(false);
+          targetTriggerRef.current?.focus();
+          return;
+        }
+        onClose();
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, targetMenuOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen || !targetMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (targetMenuRef.current && !targetMenuRef.current.contains(e.target as Node)) {
+        setTargetMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [isOpen, targetMenuOpen]);
 
   const handleSelectTab = (tabId: CalculatorId) => {
     setActiveTab(tabId);
@@ -505,8 +537,65 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
   };
 
   const handleInsert = () => {
+    setTargetMenuOpen(false);
     onInsertResult(target, resultOutput.text);
     onClose();
+  };
+
+  const selectedTargetOption =
+    TARGET_OPTIONS.find((t) => t.value === target) ?? TARGET_OPTIONS[0];
+
+  const openTargetMenu = () => {
+    const currentIdx = Math.max(
+      0,
+      TARGET_OPTIONS.findIndex((t) => t.value === target),
+    );
+    setHighlightedIndex(currentIdx);
+    setTargetMenuOpen(true);
+  };
+
+  const handleSelectTarget = (value: CalculatorInsertTarget) => {
+    setTarget(value);
+    setTargetMenuOpen(false);
+    targetTriggerRef.current?.focus();
+  };
+
+  const handleTargetMenuKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (targetMenuOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setTargetMenuOpen(false);
+        targetTriggerRef.current?.focus();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!targetMenuOpen) {
+        openTargetMenu();
+        return;
+      }
+      setHighlightedIndex((prev) => (prev + 1) % TARGET_OPTIONS.length);
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!targetMenuOpen) {
+        openTargetMenu();
+        return;
+      }
+      setHighlightedIndex((prev) => (prev - 1 + TARGET_OPTIONS.length) % TARGET_OPTIONS.length);
+      return;
+    }
+
+    if (e.key === 'Enter' && targetMenuOpen && e.target === targetTriggerRef.current) {
+      e.preventDefault();
+      const chosen = TARGET_OPTIONS[highlightedIndex];
+      if (chosen) handleSelectTarget(chosen.value);
+    }
   };
 
   return (
@@ -531,7 +620,7 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
                 id="calculators-modal-title"
                 className="text-base font-bold text-slate-900 dark:text-slate-100"
               >
-                Bộ tính Thang điểm Y khoa Lâm sàng
+                Thang điểm lâm sàng
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 9 thang điểm chuẩn chuyên khoa — tính nhanh và chèn thẳng vào bệnh án
@@ -982,7 +1071,7 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
         </div>
 
         {/* Footer: Kết quả + Chọn mục chèn + Nút Chèn */}
-        <div className="border-t border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/80">
+        <div className="relative z-20 border-t border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/80">
           <div className="mb-3 rounded-xl border border-cyan-200 bg-white p-3 dark:border-cyan-800/60 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1024,18 +1113,76 @@ export const CalculatorsModal: React.FC<CalculatorsModalProps> = ({
               >
                 Chèn vào mục:
               </label>
-              <select
-                id="calc-insert-target"
-                value={target}
-                onChange={(e) => setTarget(e.target.value as CalculatorInsertTarget)}
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-cyan-500 focus:outline-none sm:max-w-xs dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              <div
+                ref={targetMenuRef}
+                onKeyDown={handleTargetMenuKeyDown}
+                className="relative min-w-0 flex-1 sm:max-w-xs"
               >
-                {TARGET_OPTIONS.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+                {targetMenuOpen && (
+                  <div
+                    id="calc-insert-target-listbox"
+                    role="listbox"
+                    aria-label="Chọn mục chèn kết quả"
+                    className="absolute bottom-full left-0 right-0 z-30 mb-1.5 max-h-[min(280px,45dvh)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl sm:min-w-[260px] dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    {TARGET_OPTIONS.map((t, idx) => {
+                      const isSelected = t.value === target;
+                      const isHighlighted = idx === highlightedIndex;
+                      return (
+                        <button
+                          key={t.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onMouseEnter={() => setHighlightedIndex(idx)}
+                          onFocus={() => setHighlightedIndex(idx)}
+                          onClick={() => handleSelectTarget(t.value)}
+                          className={`flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition sm:min-h-[38px] ${
+                            isSelected
+                              ? 'bg-cyan-50 font-semibold text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200'
+                              : isHighlighted
+                                ? 'bg-slate-100 text-slate-900 dark:bg-slate-700/70 dark:text-slate-100'
+                                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700/70'
+                          }`}
+                        >
+                          <span className="truncate">{t.label}</span>
+                          {isSelected && (
+                            <Check
+                              className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <button
+                  ref={targetTriggerRef}
+                  type="button"
+                  id="calc-insert-target"
+                  aria-haspopup="listbox"
+                  aria-expanded={targetMenuOpen}
+                  aria-controls="calc-insert-target-listbox"
+                  onClick={() => {
+                    if (targetMenuOpen) {
+                      setTargetMenuOpen(false);
+                    } else {
+                      openTargetMenu();
+                    }
+                  }}
+                  className="flex min-h-[40px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 transition hover:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-cyan-500"
+                >
+                  <span className="truncate">{selectedTargetOption.label}</span>
+                  <ChevronUp
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 dark:text-slate-400 ${
+                      targetMenuOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2">

@@ -30,7 +30,9 @@ import { RecordForm } from './components/RecordForm';
 import { TopToolbar } from './components/TopToolbar';
 import {
   createEmptyRecord,
+  isSubspecialty,
   SPECIALTY_LABELS,
+  SUBSPECIALTIES_CATALOG,
 } from './data/medicalData';
 import type {
   AppSettings,
@@ -206,9 +208,24 @@ export function App() {
   const handleChangeSpecialty = useCallback(
     (specialty: Specialty) => {
       if (!activeRecord || activeRecord.specialty === specialty) return;
+      let nextExam = activeRecord.exam;
+      if (isSubspecialty(specialty)) {
+        const currentSelected = activeRecord.exam.selectedSubspecialties ?? [];
+        if (!currentSelected.includes(specialty)) {
+          const merged = new Set([...currentSelected, specialty]);
+          const orderedSelected = SUBSPECIALTIES_CATALOG.map((item) => item.id).filter(
+            (id) => merged.has(id),
+          );
+          nextExam = {
+            ...activeRecord.exam,
+            selectedSubspecialties: orderedSelected,
+          };
+        }
+      }
       handleUpdateActiveRecord({
         ...activeRecord,
         specialty,
+        exam: nextExam,
       });
       showToast('info', `Đã chuyển chuyên khoa sang ${SPECIALTY_LABELS[specialty]}.`);
     },
@@ -647,7 +664,7 @@ export function App() {
             }`}
           >
             <FileDown className="h-4 w-4" aria-hidden="true" />
-            <span>Xuất PDF/Word</span>
+            <span>Xuất dữ liệu</span>
           </button>
         </nav>
 

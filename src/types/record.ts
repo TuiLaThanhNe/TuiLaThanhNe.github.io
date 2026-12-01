@@ -1,7 +1,8 @@
 /**
  * Chuyên khoa bệnh án hỗ trợ theo chuẩn ĐH KHSK.
  */
-export type Specialty = 'noi' | 'ngoai' | 'san' | 'nhi';
+export type MainSpecialty = 'noi' | 'ngoai' | 'san' | 'nhi';
+export type Specialty = MainSpecialty | SubspecialtyId;
 
 /**
  * Căn lề giá trị cận lâm sàng theo khoảng tham chiếu:

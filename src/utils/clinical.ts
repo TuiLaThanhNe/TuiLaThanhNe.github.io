@@ -302,7 +302,7 @@ export function generateAutoSummary(record: MedicalRecord): string {
     ? ` (${record.chiefComplaint.illnessDay.trim()})`
     : '';
   const handPart =
-    record.specialty === 'noi' && record.admin.dominantHand.trim()
+    (record.specialty === 'noi' || record.specialty === 'neuro') && record.admin.dominantHand.trim()
       ? `, thuận tay ${record.admin.dominantHand.trim().toLowerCase()}`
       : '';
 

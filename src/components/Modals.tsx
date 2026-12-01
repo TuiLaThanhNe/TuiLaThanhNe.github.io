@@ -27,7 +27,9 @@ import {
 import {
   createEmptyRecord,
   DEFAULT_APP_SETTINGS,
+  MAIN_SPECIALTIES,
   SPECIALTY_LABELS,
+  SUBSPECIALTY_IDS,
 } from '../data/medicalData';
 import type {
   AppSettings,
@@ -362,8 +364,6 @@ export interface RecordManagerModalProps {
   onDeleteRecord: (id: string) => void;
 }
 
-const SPECIALTIES: Specialty[] = ['noi', 'ngoai', 'san', 'nhi'];
-
 function formatDateVi(iso: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -535,11 +535,20 @@ export const RecordManagerModal: React.FC<RecordManagerModalProps> = ({
                 onChange={(e) => setNewSpecialty(e.target.value as Specialty)}
                 className="h-9 bg-transparent px-2.5 text-xs font-semibold text-slate-800 focus:outline-none dark:text-slate-100"
               >
-                {SPECIALTIES.map((sp) => (
-                  <option key={sp} value={sp}>
-                    {SPECIALTY_LABELS[sp]}
-                  </option>
-                ))}
+                <optgroup label="Chuyên khoa chính">
+                  {MAIN_SPECIALTIES.map((sp) => (
+                    <option key={sp} value={sp}>
+                      {SPECIALTY_LABELS[sp]}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Các chuyên khoa lẻ">
+                  {SUBSPECIALTY_IDS.map((sp) => (
+                    <option key={sp} value={sp}>
+                      {SPECIALTY_LABELS[sp]}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
               <button
                 type="button"
@@ -770,6 +779,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const currentOrigin =
     typeof window !== 'undefined' ? window.location.origin : 'https://your-domain.github.io';
+  const isFileOrigin =
+    !currentOrigin || currentOrigin === 'null' || currentOrigin.startsWith('file:');
 
   const handleCheckClientId = () => {
     const trimmed = draft.googleClientId.trim();
@@ -951,59 +962,256 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
 
               {guideOpen && (
-                <div className="space-y-2.5 border-t border-sky-100 px-3.5 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                <div className="space-y-3 border-t border-sky-100 px-3.5 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                  {/* Khung lưu ý bảo mật */}
+                  <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/30 dark:text-emerald-100">
+                    <ShieldCheck
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-1">
+                      <div className="font-bold">Lưu ý bảo mật &amp; quyền riêng tư:</div>
+                      <ul className="list-disc space-y-1 pl-4">
+                        <li>
+                          <strong>Sử dụng tài khoản Gmail cá nhân của bạn</strong> (miễn phí, không
+                          cần thẻ ngân hàng và chỉ cần thiết lập 1 lần duy nhất).
+                        </li>
+                        <li>
+                          <strong>
+                            Toàn bộ thông tin bệnh án sẽ được lưu trực tiếp trên Google Drive cá
+                            nhân của bạn và bảo mật 100%
+                          </strong>{' '}
+                          (ứng dụng chạy hoàn toàn trên trình duyệt của bạn, không qua máy chủ trung
+                          gian, không thu thập hay lưu trữ dữ liệu bệnh nhân ở bất kỳ đâu khác).
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Bước 1 */}
                   <div className="flex gap-2.5">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
                       1
                     </span>
-                    <div>
-                      Truy cập{' '}
-                      <a
-                        href="https://console.cloud.google.com/"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-cyan-700 underline dark:text-cyan-400"
-                      >
-                        <span>Google Cloud Console</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>{' '}
-                      → tạo Project mới (ví dụ: <em>Benh An Pro Max</em>).
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div>
+                        <strong>Tạo Project mới trên Google Cloud:</strong> Bấm link bên dưới để mở
+                        thẳng trang tạo Project và đăng nhập bằng <strong>Gmail cá nhân</strong>{' '}
+                        (nếu lần đầu vào Google Cloud, tích đồng ý điều khoản → bấm{' '}
+                        <strong>Agree and Continue</strong>).
+                      </div>
+                      <div>
+                        <a
+                          href="https://console.cloud.google.com/projectcreate"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-800 transition hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                        >
+                          <span>Mở trang Tạo Project mới</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                        <li>
+                          Ô <strong>Project name</strong> đặt tên dễ nhớ (ví dụ:{' '}
+                          <em>Benh An Pro Max</em>), ô <strong>Location</strong> giữ mặc định{' '}
+                          <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-800">
+                            No organization
+                          </code>{' '}
+                          → bấm <strong>Create</strong>.
+                        </li>
+                        <li>
+                          Chờ 10–15 giây → bấm <strong>Select project</strong> ở thông báo góc trên
+                          bên phải (hoặc chọn tên Project ở thanh trên cùng bên trái) để vào đúng
+                          Project vừa tạo.
+                        </li>
+                      </ul>
                     </div>
                   </div>
 
+                  {/* Bước 2 */}
                   <div className="flex gap-2.5">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
                       2
                     </span>
-                    <div>
-                      Vào <strong>APIs &amp; Services → Library</strong>, tìm và bấm{' '}
-                      <strong>Enable</strong> cho <strong>Google Drive API</strong>.
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div>
+                        <strong>Bật Google Drive API:</strong> Bấm link bên dưới để mở thẳng trang{' '}
+                        <strong>Google Drive API</strong> (kiểm tra thanh trên cùng bên trái đang
+                        chọn đúng Project <em>Benh An Pro Max</em>).
+                      </div>
+                      <div>
+                        <a
+                          href="https://console.cloud.google.com/apis/library/drive.googleapis.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-800 transition hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                        >
+                          <span>Mở trang Google Drive API</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                        <li>
+                          Bấm nút xanh <strong>Enable</strong> (Bật) và chờ vài giây đến khi hiện
+                          màn hình quản lý API (có nút <em>Manage / Disable API</em>) là xong.
+                        </li>
+                        <li>
+                          <em>Nếu tìm thủ công:</em> Bấm menu trái ☰ →{' '}
+                          <strong>APIs &amp; Services → Library</strong> → gõ{' '}
+                          <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-800">
+                            Google Drive API
+                          </code>{' '}
+                          → bấm <strong>Enable</strong>.
+                        </li>
+                      </ul>
                     </div>
                   </div>
 
+                  {/* Bước 3 */}
                   <div className="flex gap-2.5">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
                       3
                     </span>
-                    <div>
-                      Vào <strong>APIs &amp; Services → OAuth consent screen</strong> → chọn{' '}
-                      <strong>External</strong>, điền tên app và email hỗ trợ; ở mục{' '}
-                      <strong>Test users</strong> thêm email Google của bạn (nếu giữ app ở chế độ
-                      Testing).
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div>
+                        <strong>Thiết lập Google Auth Platform (Màn hình đồng ý OAuth):</strong> Bấm
+                        link bên dưới để mở trang cấu hình xác thực:
+                      </div>
+                      <div>
+                        <a
+                          href="https://console.cloud.google.com/auth/overview"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-800 transition hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                        >
+                          <span>Mở Google Auth Platform — Overview</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                        <li>
+                          Bấm nút <strong>Get started</strong> (Bắt đầu) và điền lần lượt 4 bước:
+                        </li>
+                        <li>
+                          <strong>App Information:</strong> <em>App name</em> nhập{' '}
+                          <em>Benh An Pro Max</em>; <em>User support email</em> chọn{' '}
+                          <strong>Gmail cá nhân</strong> của bạn → <strong>Next</strong>.
+                        </li>
+                        <li>
+                          <strong>Audience:</strong> Chọn <strong>External</strong> (dành cho tài
+                          khoản <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-800">@gmail.com</code> cá nhân) →{' '}
+                          <strong>Next</strong>.
+                        </li>
+                        <li>
+                          <strong>Contact Information:</strong> Nhập lại <strong>Gmail cá nhân</strong>{' '}
+                          → <strong>Next</strong>.
+                        </li>
+                        <li>
+                          <strong>Finish:</strong> Tích đồng ý <em>User Data Policy</em> →{' '}
+                          <strong>Continue</strong> → <strong>Create</strong>.
+                        </li>
+                        <li>
+                          <em>Nếu thấy giao diện cũ:</em> Vào{' '}
+                          <strong>APIs &amp; Services → OAuth consent screen</strong> → chọn{' '}
+                          <strong>External → Create</strong> → điền 3 mục trên rồi bấm{' '}
+                          <strong>Save and Continue</strong> đến hết.
+                        </li>
+                      </ul>
                     </div>
                   </div>
 
+                  {/* Bước 4 */}
                   <div className="flex gap-2.5">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
                       4
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <div>
-                        Vào <strong>Credentials → Create Credentials → OAuth client ID</strong> →
-                        chọn <strong>Web application</strong>. Tại mục{' '}
-                        <strong>Authorized JavaScript origins</strong>, thêm đúng URL web hiện tại:
+                        <strong>Thêm Gmail cá nhân vào Test users (Bắt buộc):</strong> Mở thẳng mục{' '}
+                        <strong>Audience</strong> bằng link dưới đây:
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <div>
+                        <a
+                          href="https://console.cloud.google.com/auth/audience"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-800 transition hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                        >
+                          <span>Mở mục Audience / Test users</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                        <li>
+                          Kéo xuống phần <strong>Test users</strong> (Người dùng thử nghiệm) → bấm{' '}
+                          <strong>+ Add users</strong>.
+                        </li>
+                        <li>
+                          Nhập chính xác <strong>địa chỉ Gmail cá nhân</strong> của bạn → bấm{' '}
+                          <strong>Save</strong>.
+                        </li>
+                        <li>
+                          Giữ nguyên trạng thái <strong>Testing</strong> (không cần bấm{' '}
+                          <em>Publish app</em>). Chỉ email trong danh sách này mới đăng nhập được.
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Bước 5 */}
+                  <div className="flex gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
+                      5
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div>
+                        <strong>Tạo OAuth Client ID và khai báo địa chỉ web:</strong> Bấm mở trang{' '}
+                        <strong>Clients</strong> (hoặc trang Credentials nếu dùng giao diện cũ):
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href="https://console.cloud.google.com/auth/clients"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-300 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-800 transition hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                        >
+                          <span>Mở Google Auth Platform — Clients</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                        <a
+                          href="https://console.cloud.google.com/apis/credentials"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          <span>Mở Credentials (giao diện cũ)</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                        <li>
+                          Bấm <strong>+ Create client</strong> (hoặc{' '}
+                          <strong>+ Create Credentials → OAuth client ID</strong>).
+                        </li>
+                        <li>
+                          Mục <strong>Application type</strong> chọn <strong>Web application</strong>;
+                          ô <strong>Name</strong> giữ mặc định hoặc đặt <em>Benh An Web</em>.
+                        </li>
+                        <li>
+                          Kéo xuống mục <strong>Authorized JavaScript origins</strong>{' '}
+                          <em>
+                            (chú ý: dán vào <strong>JavaScript origins</strong>, KHÔNG dán vào mục
+                            Redirect URIs bên dưới)
+                          </em>{' '}
+                          → bấm <strong>+ Add URI</strong> → dán URL web hiện tại (không có dấu{' '}
+                          <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-800">
+                            /
+                          </code>{' '}
+                          ở cuối):
+                        </li>
+                      </ul>
+                      <div className="flex flex-wrap items-center gap-2">
                         <code className="rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-cyan-300">
                           {currentOrigin}
                         </code>
@@ -1016,17 +1224,97 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <span>{originCopied ? 'Đã chép' : 'Chép URL'}</span>
                         </button>
                       </div>
+                      {isFileOrigin && (
+                        <div className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/30 dark:text-amber-200">
+                          Địa chỉ hiện tại là tệp mở trực tiếp trên máy (<code>file://</code>). Để
+                          tạo Google Docs, hãy mở ứng dụng bằng đường dẫn web{' '}
+                          <code>https://...</code> (ví dụ link GitHub Pages của bạn) rồi chép lại
+                          URL đó.
+                        </div>
+                      )}
+                      <p className="text-slate-600 dark:text-slate-300">
+                        Bấm <strong>Create</strong> → trong hộp thoại hiện ra, bấm biểu tượng sao
+                        chép cạnh dòng <strong>Client ID</strong> (có đuôi{' '}
+                        <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-cyan-300">
+                          .apps.googleusercontent.com
+                        </code>
+                        ; không cần dùng <em>Client Secret</em>).
+                      </p>
                     </div>
                   </div>
 
+                  {/* Bước 6 */}
                   <div className="flex gap-2.5">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
-                      5
+                      6
                     </span>
                     <div>
-                      Sao chép <strong>Client ID</strong> vừa tạo, dán vào ô{' '}
-                      <em>Google Client ID</em> ở trên và bấm <strong>Lưu cài đặt</strong>.
+                      <strong>Dán Client ID vào ứng dụng &amp; lưu cài đặt:</strong> Dán chuỗi{' '}
+                      <strong>Client ID</strong> vào ô <em>Google Client ID</em> ở phía trên hộp
+                      thoại này → bấm <strong>Kiểm tra</strong> để xác nhận đúng định dạng → bấm{' '}
+                      <strong>Lưu cài đặt</strong> ở góc dưới bên phải (chỉ cần làm{' '}
+                      <strong>1 lần duy nhất</strong>, các lần sau tự động nhớ).
                     </div>
+                  </div>
+
+                  {/* Bước 7 */}
+                  <div className="flex gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-bold text-white">
+                      7
+                    </span>
+                    <div className="space-y-1">
+                      <div>
+                        <strong>Cách xuất bệnh án &amp; xử lý cảnh báo lần đầu:</strong> Trên thanh
+                        điều hướng (hoặc thanh đáy trên điện thoại), bấm{' '}
+                        <strong>Xuất dữ liệu → Tạo Google Docs</strong> → chọn đúng{' '}
+                        <strong>Gmail cá nhân</strong> đã thêm ở Bước 4.
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300">
+                        Nếu Google hiện cảnh báo{' '}
+                        <em>&ldquo;Google hasn&apos;t verified this app&rdquo;</em> (bình thường vì
+                        đây là ứng dụng cá nhân do chính bạn tự tạo), hãy bấm{' '}
+                        <strong>
+                          Advanced (Nâng cao) → Go to Benh An Pro Max (unsafe) → Continue / Allow
+                        </strong>
+                        . File bệnh án sẽ tự động mở bằng Google Docs và lưu thẳng trong{' '}
+                        <a
+                          href="https://drive.google.com/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 font-semibold text-cyan-700 underline dark:text-cyan-400"
+                        >
+                          <span>Google Drive cá nhân</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>{' '}
+                        của bạn (ứng dụng chỉ xin quyền tối thiểu{' '}
+                        <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-cyan-300">
+                          drive.file
+                        </code>
+                        , không đọc hay sửa các tệp khác trên Drive).
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Xử lý nhanh 2 lỗi thường gặp */}
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-[11px] text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/25 dark:text-amber-200">
+                    <div className="font-bold">Xử lý nhanh 2 lỗi thường gặp:</div>
+                    <ul className="mt-1 list-disc space-y-1 pl-4">
+                      <li>
+                        <strong>Error 403: access_denied</strong> → Kiểm tra lại{' '}
+                        <strong>Bước 4</strong> xem đã thêm đúng Gmail cá nhân vào mục{' '}
+                        <strong>Test users</strong> và bấm <strong>Save</strong> chưa.
+                      </li>
+                      <li>
+                        <strong>Error 400: origin_mismatch / redirect_uri_mismatch</strong> → Kiểm
+                        tra lại <strong>Bước 5</strong> xem đã dán đúng URL{' '}
+                        <code className="rounded bg-white/80 px-1 py-0.5 dark:bg-slate-900">
+                          {currentOrigin}
+                        </code>{' '}
+                        (không có dấu <code>/</code> cuối) vào mục{' '}
+                        <strong>Authorized JavaScript origins</strong> (không phải{' '}
+                        <em>Redirect URIs</em>) chưa, sau đó đợi 2–5 phút để Google đồng bộ.
+                      </li>
+                    </ul>
                   </div>
                 </div>
               )}

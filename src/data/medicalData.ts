@@ -2,16 +2,46 @@ import type {
   AppSettings,
   ClinicalSignsState,
   LabRow,
+  MainSpecialty,
   MedicalRecord,
   Specialty,
   SubspecialtyId,
 } from '../types/record';
+
+export const MAIN_SPECIALTIES: MainSpecialty[] = ['noi', 'ngoai', 'san', 'nhi'];
 
 export const SPECIALTY_LABELS: Record<Specialty, string> = {
   noi: 'Nội khoa',
   ngoai: 'Ngoại khoa',
   san: 'Sản phụ khoa',
   nhi: 'Nhi khoa',
+  neuro: 'Thần kinh',
+  ent: 'Tai – Mũi – Họng',
+  eye: 'Mắt (Nhãn khoa)',
+  dental: 'Răng – Hàm – Mặt',
+  derm: 'Da liễu',
+  ortho: 'CTCH & Cơ xương khớp',
+  psych: 'Tâm thần',
+  infectious: 'Truyền nhiễm',
+  oncology: 'Ung bướu',
+  endo_foot: 'Nội tiết – Bàn chân ĐTĐ',
+};
+
+export const SPECIALTY_SHORT_LABELS: Record<Specialty, string> = {
+  noi: 'Nội',
+  ngoai: 'Ngoại',
+  san: 'Sản',
+  nhi: 'Nhi',
+  neuro: 'Thần kinh',
+  ent: 'TMH',
+  eye: 'Mắt',
+  dental: 'RHM',
+  derm: 'Da liễu',
+  ortho: 'CTCH–CXK',
+  psych: 'Tâm thần',
+  infectious: 'Truyền nhiễm',
+  oncology: 'Ung bướu',
+  endo_foot: 'Bàn chân ĐTĐ',
 };
 
 export interface LabPreset {
@@ -917,6 +947,12 @@ export const SUBSPECIALTIES_CATALOG: SubspecialtyDefinition[] = [
   },
 ];
 
+export const SUBSPECIALTY_IDS: SubspecialtyId[] = SUBSPECIALTIES_CATALOG.map((item) => item.id);
+
+export function isSubspecialty(specialty: Specialty): specialty is SubspecialtyId {
+  return SUBSPECIALTY_IDS.includes(specialty as SubspecialtyId);
+}
+
 export interface ProposedLabCatalogItem {
   key: string;
   label: string;
@@ -1348,7 +1384,7 @@ export function createEmptyRecord(
       neuroMsk: '',
       otherSpecialties: '',
       clinicalSigns: createEmptyClinicalSigns(),
-      selectedSubspecialties: [],
+      selectedSubspecialties: isSubspecialty(specialty) ? [specialty] : [],
       subspecialtyNotes: {},
     },
     specialtyData: {
@@ -1415,472 +1451,5 @@ export function createEmptyRecord(
       far: '',
     },
     prevention: '',
-  };
-}
-
-export function createSampleNtkRecord(): MedicalRecord {
-  const now = new Date().toISOString();
-
-  return {
-    id: generateId('rec_ntk'),
-    specialty: 'noi',
-    createdAt: now,
-    updatedAt: now,
-    title: 'Ca mẫu minh họa Nội Thần kinh — Nhồi máu não lỗ khuyết (NGUYỄN VĂN A)',
-    header: {
-      school: 'TRƯỜNG ĐẠI HỌC KHOA HỌC SỨC KHỎE',
-      className: 'Y20xx',
-      moduleName: 'Thần kinh',
-      groupName: 'NHÓM 1',
-      studentName: 'Nguyễn Văn A',
-      studentId: '227720101xxx',
-      score: '',
-    },
-    admin: {
-      fullName: 'NGUYỄN VĂN A',
-      yearOfBirth: '1966',
-      age: '60',
-      gender: 'Nam',
-      ethnicity: 'Kinh',
-      occupation: 'Hưu trí, buôn bán nhỏ tại nhà',
-      address: 'Phường X, Quận Y, TP. Hồ Chí Minh',
-      contactPerson: 'Bà Nguyễn Thị B (vợ, chăm sóc trực tiếp)',
-      admissionDateTime: '09h45 ngày 02/10/2026',
-      examDateTime: '09h00 ngày 04/10/2026 (ngày thứ 3 nằm viện / ngày thứ 4 của bệnh)',
-      departmentBed: 'Khoa Nội Thần kinh – Phòng A01, Bệnh viện Đa khoa Minh họa',
-      recordCode: 'MH-2026-NTK-001',
-      dominantHand: 'Phải',
-    },
-    chiefComplaint: {
-      reason: 'Yếu chân trái tăng dần',
-      illnessDay: 'Ngày thứ 4 của bệnh (nhập viện giờ thứ 27 / ngày thứ 2)',
-    },
-    history: {
-      onsetToAdmission: [
-        'Bệnh nhân và người nhà trực tiếp khai bệnh.',
-        '- Ngày 1 (01/10/2026): Khoảng 06h30–07h00, sau khi đi bộ tập thể dục về, bệnh nhân đột ngột thấy giảm cảm giác vùng đùi – cẳng chân trái kèm yếu nhẹ chân trái, bước đi hơi nặng; tay trái, mặt, miệng và lời nói hoàn toàn bình thường. Sáng cùng ngày đi khám tại cơ sở y tế tuyến đầu, được chụp CT scan sọ não không cản quang (ghi nhận ổ giảm đậm độ kích thước nhỏ ~7×9 mm vùng phần sau trụ sau bao trong – cạnh ngoài đồi thị bán cầu phải, không xuất huyết, đường giữa không lệch), truyền NaCl 0,9% và cho theo dõi ngoại trú. Chiều tối cùng ngày chân trái vẫn yếu và tê không thuyên giảm.',
-        '- Ngày 2 (02/10/2026): Sáng ngủ dậy bệnh nhân đau kiểu nặng đầu vùng thái dương (rõ hơn bên phải, từng cơn ~30 phút) kèm chân trái yếu tăng rõ, đứng không vững phải có người dìu nên được đưa đến cấp cứu tại Bệnh viện Đa khoa Minh họa lúc 09h45 (giờ thứ 27 kể từ khi khởi phát).',
-        '- Trong suốt quá trình bệnh: Bệnh nhân luôn tỉnh táo, không té ngã hay chấn thương vùng lưng, không đau lưng lan chân, không sốt, không co giật, không buồn nôn hay nôn ói, không nhìn mờ/nhìn đôi, không chóng mặt, không méo miệng, không nói đớ, không yếu tay trái, ăn uống không sặc, tiêu tiểu tự chủ.',
-      ].join('\n'),
-      admissionStatus: [
-        'Tại Khoa Cấp cứu – Bệnh viện Đa khoa Minh họa (09h45 ngày 02/10/2026):',
-        '- Bệnh nhân tỉnh, tiếp xúc tốt, GCS 15 điểm (E4 V5 M6).',
-        '- Sinh hiệu và nhân trắc: Mạch 84 lần/phút; Huyết áp 150/90 mmHg; Nhiệt độ 37,0°C; Nhịp thở 18 lần/phút; SpO2 98% (khí trời); Cân nặng 68 kg; Chiều cao 169 cm → BMI = 23,8 kg/m² (tiền béo phì / thừa cân theo tiêu chuẩn IDI & WPRO cho người châu Á).',
-        '- Khám thần kinh lúc nhập viện ghi nhận chân trái yếu rõ (sức cơ 2+/5 – 3-/5, nâng chân 30° rơi chạm giường trước 5 giây: 2 điểm NIHSS) kèm giảm cảm giác vùng đùi – cẳng chân trái (1 điểm NIHSS); hai tay và chân phải 5/5; 12 đôi dây sọ bình thường, không liệt mặt, không loạn vận ngôn. Tổng điểm NIHSS nhập viện = 3 điểm, mRS = 3 điểm, test nuốt GUSS = 20/20 điểm.',
-        '- Chẩn đoán lúc nhập viện: Nhồi máu não lỗ khuyết bán cầu phải, ngoài cửa sổ tái tưới máu (> 24 giờ), NIHSS 3 điểm, phân loại TOAST bệnh mạch máu nhỏ; xử trí nội khoa và chuyển Khoa Nội Thần kinh.',
-      ].join('\n'),
-      hospitalProgression: [
-        'Diễn tiến nằm viện (02/10/2026 – 09h00 ngày 04/10/2026):',
-        '- Ngày 02/10/2026: Được khởi trị kháng kết tập tiểu cầu kép (Aspirin 81 mg + Clopidogrel 75 mg) và Statin buổi tối. Đến tối cùng ngày giảm nặng đầu dần, chân trái ngừng yếu thêm.',
-        '- Ngày 03/10/2026: Hết đau đầu hoàn toàn, chân trái nhấc lên khá hơn, được bổ sung thuốc kiểm soát đái tháo đường và huyết áp (Metformin XR 750 mg, Gliclazide MR 30 mg, Amlodipine 5 mg).',
-        '- Sáng ngày 04/10/2026 (khám lúc 09h00, sau cử thuốc sáng): Bệnh nhân tỉnh táo, hết đau đầu, đùi – cẳng chân trái đỡ tê rõ, sức cơ chân trái hồi phục 4/5, tự đứng dậy và bước đi có người đỡ nhẹ; ăn uống bình thường không sặc, tiêu tiểu tự chủ.',
-      ].join('\n'),
-    },
-    pastHistory: {
-      medical: [
-        '- Đái tháo đường típ 2 phát hiện khoảng 15 năm nay, điều trị Metformin nhưng ít kiểm tra đường huyết định kỳ.',
-        '- Tê râm ran hai bàn chân đối xứng kiểu mang vớ khoảng 1 năm nay.',
-        '- Tê ba ngón cái, trỏ, giữa cả hai bàn tay khoảng 3 tháng nay (tê nhiều về đêm gần sáng hoặc lúc cầm nắm, vẩy tay đỡ).',
-        '- Tăng huyết áp điều trị bằng Captopril 1 viên/ngày, chưa từng có cơn tăng huyết áp cấp cứu.',
-        '- Rối loạn lipid máu đã phát hiện nhưng uống thuốc không đều.',
-        '- Chưa ghi nhận tiền sử loét dạ dày – tá tràng, xuất huyết tiêu hóa, bệnh mạch vành, rung nhĩ hay đột quỵ trước đây.',
-      ].join('\n'),
-      surgical: 'Chưa từng phẫu thuật, chưa ghi nhận chấn thương đầu hay cột sống.',
-      allergy: 'Chưa ghi nhận dị ứng thuốc hay thức ăn.',
-      habits: 'Không hút thuốc lá; ít uống rượu bia; duy trì thói quen đi bộ tập thể dục mỗi sáng.',
-      family: 'Gia đình chưa ghi nhận người mắc đột quỵ, tăng huyết áp hay đái tháo đường.',
-      epidemiology:
-        'Cư trú tại khu vực đô thị, chưa ghi nhận dịch tễ bất thường. Sống cùng gia đình, có người chăm sóc hỗ trợ tập phục hồi chức năng.',
-    },
-    reviewOfSystems: {
-      dateLabel: '09h00 ngày 04/10/2026',
-      general: 'Không sốt, không ớn lạnh, không sụt cân gần đây.',
-      neuro:
-        'Tỉnh táo tiếp xúc tốt, hết đau đầu, sức cơ chân trái cải thiện tốt hơn, đỡ tê đùi – cẳng chân trái; còn tê nhẹ hai bàn chân và ngón I–III hai tay như cũ; không chóng mặt, không nhìn mờ/nhìn đôi, ăn uống không sặc.',
-      cardio: 'Không đau ngực, không hồi hộp đánh trống ngực, không khó thở khi nằm.',
-      respiratory: 'Không ho, không khạc đàm, không khó thở.',
-      gi: 'Ăn uống ngon miệng, không đau thượng vị, không buồn nôn hay nôn, tiêu phân vàng đóng khuôn.',
-      uro: 'Tiểu vàng trong tự chủ, không tiểu gắt buốt, không bí tiểu.',
-      musculoskeletal: 'Không sưng nóng đỏ các khớp, không đau lưng lan chân.',
-    },
-    exam: {
-      examDateTime: '09h00 ngày 04/10/2026',
-      generalNote:
-        'Bệnh nhân tỉnh, tiếp xúc tốt; da niêm hồng nhạt nhẹ, không vàng da, không phù, không xuất huyết dưới da, không ngón tay dùi trống, hạch ngoại vi không sờ chạm. Sinh hiệu đo lúc 09h00 sau khi đã uống thuốc cử sáng (HA lúc nhập viện 150/90 mmHg).',
-      vitals: {
-        consciousness: 'Tỉnh, tiếp xúc tốt (GCS 15 điểm: E4 V5 M6)',
-        pulse: '80',
-        bpSystolic: '110',
-        bpDiastolic: '70',
-        temperature: '37,0',
-        respRate: '16',
-        spo2: '98',
-        weight: '68',
-        height: '169',
-      },
-      headNeck:
-        'Cân đối, không tĩnh mạch cổ nổi tư thế 45 độ, tuyến giáp không to, khí quản thẳng, họng sạch. Mạch cảnh hai bên nảy đều rõ, không nghe âm thổi động mạch cảnh hai bên.',
-      chestHeart:
-        'Lồng ngực cân đối, di động đều theo nhịp thở. Mỏm tim ở khoang liên sườn V đường trung đòn trái, diện đập 1 × 1 cm, không ổ đập bất thường, Harzer (-), không rung miêu. Nhịp tim đều 80 lần/phút, T1, T2 rõ, không âm thổi bệnh lý.',
-      chestLung:
-        'Thở êm, rung thanh đều hai bên, gõ trong khắp hai phế trường, rì rào phế nang êm dịu hai bên, phổi không ran.',
-      abdomen:
-        'Bụng mềm, cân đối, di động theo nhịp thở, không sẹo mổ cũ, không tuần hoàn bàng hệ, nhu động ruột 4 lần/phút, gõ trong, không điểm đau khu trú, gan lách không sờ chạm.',
-      kidneyUro:
-        'Chạm thận (-), bập bềnh thận (-), điểm đau niệu quản trên và giữa hai bên âm tính, cầu bàng quang (-).',
-      neuroMsk: [
-        '1. Tri giác và chức năng cao cấp vỏ não: GCS = 15 điểm (E4 V5 M6). Định hướng bản thân, không gian, thời gian chính xác. Không mất ngôn ngữ, không nói đớ, không quên nửa không gian bên trái.',
-        '2. 12 đôi dây thần kinh sọ: Đồng tử 2,5 mm tròn đều hai bên, PXAS (+), vận nhãn các hướng tự do; mặt cân đối, không liệt mặt; màn hầu nâng cân xứng, nuốt không sặc; lưỡi thẳng trục.',
-        '3. Dấu màng não – kích thích rễ: Cổ mềm, Kernig (-), Brudzinski (-), Lasègue (-) hai bên.',
-        '4. Hệ vận động: Hai tay và chân phải sức cơ 5/5. Chân trái sức cơ cải thiện đạt 4/5 (giữ chân 30° đủ 5 giây: 1 điểm NIHSS).',
-        '5. Phản xạ: Phản xạ gân cơ chi trên và gân gối 2+ đều hai bên; phản xạ gân gót 1+ đều hai bên; Babinski (-) (gập lòng) và Hoffmann (-) hai bên.',
-        '6. Cảm giác và nghiệm pháp ngoại biên: Đùi – cẳng chân trái đỡ tê rõ (0 điểm NIHSS). Hai bàn chân giảm cảm giác kiểu đi vớ và mất phân biệt vị thế khớp ngón chân hai bên. Dấu Tinel (+) và Phalen (+) hai bên cổ tay.',
-        '7. Tiểu não – Phối hợp: Ngón tay chỉ mũi chính xác hai bên; gót chân đầu gối bên phải đúng, bên trái hơi chậm theo sức cơ 4/5.',
-        '8. Thang điểm lượng giá: NIHSS = 1 điểm (giảm từ 3 điểm lúc nhập viện); mRS = 2 điểm (giảm từ 3 điểm); GUSS = 20/20 điểm.',
-      ].join('\n'),
-      otherSpecialties:
-        'Tứ chi – Bàn chân – Mạch máu: Chi ấm, mạch quay, mạch mu chân và mạch chày sau hai bên bắt đều rõ, CRT < 2 giây. Bắp chân hai bên mềm, không sưng đau. Da hai bàn chân khô nhẹ, không biến dạng khớp Charcot, không vết trầy xước hay loét bàn chân (phân độ Wagner 0).',
-      clinicalSigns: {
-        babinskiLeft: 'flexor',
-        babinskiRight: 'flexor',
-        murphy: 'neg',
-        mcburney: 'neg',
-        blumberg: 'neg',
-        abdominalGuarding: 'neg',
-        kidneyTouch: 'neg',
-        tinel: 'pos_both',
-        phalen: 'pos_both',
-        meningealSigns: 'neg',
-        lasegue: 'neg',
-        hoffmann: 'neg',
-        harzer: 'neg',
-        thrill: 'neg',
-        pittingEdema: 'neg',
-      },
-      selectedSubspecialties: ['neuro', 'endo_foot'],
-      subspecialtyNotes: {
-        neuro: {
-          cognition: 'GCS 15 điểm (E4 V5 M6), định hướng chính xác, không mất ngôn ngữ, không quên nửa không gian.',
-          cranialNerves: '12 đôi dây sọ bình thường, đồng tử 2,5 mm đều, PXAS (+), không liệt mặt, nuốt không sặc.',
-          meningeal: 'Cổ mềm, Kernig (-), Brudzinski (-), Lasègue (-) hai bên.',
-          motor: 'Hai tay và chân phải 5/5; chân trái cải thiện đạt 4/5.',
-          reflexes: 'Gân cơ chi trên và gối 2+ đều; gân gót 1+ hai bên; Babinski gập lòng (-) và Hoffmann (-) hai bên.',
-          sensory: 'Giảm cảm giác kiểu đi vớ hai bàn chân, Tinel (+) và Phalen (+) hai cổ tay.',
-          cerebellar: 'Ngón tay chỉ mũi chính xác hai bên; gót chân đầu gối trái chậm nhẹ theo sức cơ 4/5.',
-          scores: 'NIHSS = 1 điểm (từ 3 điểm); mRS = 2 điểm; GUSS = 20/20 điểm.',
-        },
-        endo_foot: {
-          skinDeformity: 'Da hai bàn chân khô nhẹ, không biến dạng khớp Charcot.',
-          vascularStatus: 'Chi ấm, mạch mu chân và chày sau hai bên bắt đều rõ, CRT < 2 giây.',
-          neuropathyScreen: 'Giảm cảm giác kiểu đi vớ và mất phân biệt vị thế khớp ngón chân hai bên.',
-          reflexFootMuscle: 'Phản xạ gân gót 1+ đều hai bên.',
-          ulcerGrading: 'Không trầy xước hay loét bàn chân hai bên (Wagner 0).',
-          footwearRisk: 'Phân tầng IWGDF nhóm 1, tư vấn mang dép quai hậu vừa khít và kiểm tra chân hằng ngày.',
-        },
-      },
-    },
-    specialtyData: {
-      ngoai: {
-        preOpDiagnosis: '',
-        surgeryReport: '',
-        postOpDay: '',
-        postOpProgress: '',
-        woundAndDrain: '',
-      },
-      san: {
-        para: { term: '', preterm: '', abortion: '', living: '' },
-        lmp: '',
-        gestationalAge: '',
-        edd: '',
-        obgynHistory: '',
-        fetalExam: '',
-        pelvicExam: '',
-      },
-      nhi: {
-        perinatalHistory: '',
-        birthWeight: '',
-        nutrition: '',
-        immunization: '',
-        psychomotor: '',
-        growthAssessment: '',
-      },
-    },
-    summary: [
-      'Bệnh nhân nam, 60 tuổi, thuận tay phải, nhập viện giờ thứ 27 vì yếu chân trái tăng dần. Qua hỏi bệnh và thăm khám ngày thứ 3 nằm viện (09h00 ngày 04/10/2026), ghi nhận:',
-      '- Triệu chứng cơ năng: Khởi phát đột ngột sáng 01/10/2026 với giảm cảm giác vùng đùi – cẳng chân trái và yếu nhẹ chân trái; ngày 02/10/2026 nặng đầu thái dương kèm yếu chân trái tăng rõ phải nhập viện. Sau điều trị 2 ngày, bệnh nhân hết đau đầu, đỡ tê đùi – cẳng chân trái và tự đứng đi có dìu nhẹ. Triệu chứng mạn tính: tê hai bàn chân kiểu đi vớ 1 năm nay và tê ngón I–III hai bàn tay 3 tháng nay.',
-      '- Triệu chứng âm tính có giá trị: Luôn tỉnh táo; không té ngã, không đau lưng lan chân, không sốt, không co giật, không buồn nôn/nôn, không nhìn mờ/nhìn đôi, không chóng mặt, không méo miệng, không nói đớ, không yếu tay trái, không nuốt sặc, tiêu tiểu tự chủ.',
-      '- Triệu chứng thực thể: GCS 15 điểm; da niêm hồng nhạt nhẹ; sinh hiệu lúc khám M 80 l/p, HA 110/70 mmHg (nhập viện 150/90 mmHg), T 37,0°C, SpO2 98%, BMI 23,8 kg/m²; 12 đôi dây sọ bình thường; tay hai bên và chân phải 5/5; chân trái sức cơ 4/5 (nhập viện 2+/5 – 3-/5); gân gót 1+ hai bên; Babinski gập lòng (-) và Hoffmann (-) hai bên; dấu màng não (-), Lasègue (-) hai bên; giảm cảm giác kiểu đi vớ và mất vị thế ngón chân hai bàn chân; Tinel (+) và Phalen (+) cổ tay hai bên. NIHSS 3 → 1 điểm, mRS 3 → 2 điểm, GUSS 20/20 điểm.',
-      '- Tiền căn: Đái tháo đường típ 2 (15 năm, dùng Metformin ít theo dõi), tăng huyết áp (Captopril), rối loạn lipid máu (uống thuốc không đều); không hút thuốc lá, không loét dạ dày/xuất huyết tiêu hóa, không dị ứng.',
-    ].join('\n'),
-    problemList: [
-      '1. Hội chứng khiếm khuyết vận động – cảm giác khu trú chân trái khởi phát đột ngột, tiến triển tăng dần trong 24–48 giờ đầu, hồi phục dần sau điều trị (ngày thứ 4 của bệnh, NIHSS 3 → 1 điểm, mRS 3 → 2 điểm).',
-      '2. Cơn nặng đầu vùng thái dương hai bên từng cơn ~30 phút kèm tăng huyết áp phản ứng (150/90 mmHg) ở ngày thứ 2 của bệnh, đã thoái lui hoàn toàn.',
-      '3. Hội chứng đa dây thần kinh ngoại biên đối xứng ngọn chi dưới trên nền đái tháo đường típ 2 lâu năm.',
-      '4. Hội chứng ống cổ tay hai bên (tê mặt gan ngón I–III hai tay, Tinel [+] và Phalen [+] hai bên).',
-      '5. Hội chứng thiếu máu nhẹ (da niêm hồng nhạt nhẹ).',
-      '6. Bệnh nền tim mạch – chuyển hóa đa yếu tố: Đái tháo đường típ 2 (15 năm), Tăng huyết áp, Rối loạn lipid máu điều trị không đều, tiền béo phì theo châu Á (BMI 23,8 kg/m²).',
-    ].join('\n'),
-    prelimDiagnosis: [
-      '- Chẩn đoán định khu: Tổn thương khu trú phần sau trụ sau bao trong – cạnh ngoài đồi thị bán cầu phải (vận động – cảm giác chân trái), kết hợp tổn thương đa dây thần kinh ngoại biên hai bàn chân và dây thần kinh giữa tại ống cổ tay hai bên.',
-      '- Chẩn đoán sơ bộ: Đột quỵ thiếu máu não (nhồi máu não) cấp bán cầu phải thể lỗ khuyết, nhập viện giờ thứ 27 ngoài cửa sổ tái tưới máu (ngày thứ 3 nằm viện / ngày thứ 4 của bệnh), mức độ nhẹ (NIHSS 3 → 1 điểm, mRS 3 → 2 điểm), chưa ghi nhận biến chứng, nghĩ nhiều nguyên nhân bệnh mạch máu nhỏ (TOAST) — trên nền Đái tháo đường típ 2 (15 năm) biến chứng đa dây thần kinh ngoại biên hai bàn chân, Hội chứng ống cổ tay hai bên, Tăng huyết áp, Rối loạn lipid máu và Thiếu máu nhẹ chưa rõ nguyên nhân.',
-    ].join('\n'),
-    diffDiagnosis: [
-      '- Xuất huyết não thể lượng nhỏ vùng nhân nền – bao trong hoặc đồi thị bán cầu phải.',
-      '- Nhồi máu não vùng vỏ – dưới vỏ bán cầu phải (nhánh nông động mạch não giữa hoặc nhánh động mạch não trước).',
-      '- Cơn thoáng thiếu máu não (TIA) tái phát.',
-      '- Bệnh lý rễ thần kinh thắt lưng – cùng (L4–S1) hoặc tổn thương tủy sống bán cấp, và các tình trạng giả đột quỵ (hạ đường huyết, liệt Todd sau co giật, u não/tụ máu dưới màng cứng).',
-    ].join('\n'),
-    clinicalReasoning: [
-      '1. Nghĩ nhiều đến nhồi máu não cấp bán cầu phải thể lỗ khuyết (phần sau trụ sau bao trong – cạnh ngoài đồi thị phải) do bệnh mạch máu nhỏ:',
-      '- Bệnh nhân 60 tuổi mang đầy đủ tam chứng nguy cơ mạch máu nhỏ (ĐTĐ típ 2 15 năm kiểm soát kém, THA, RLLM); khởi phát đột ngột triệu chứng thần kinh khu trú chân trái và diễn tiến nặng dần theo bậc thang trong 24–48 giờ đầu (chân trái từ yếu nhẹ sang 2+/5–3-/5 ngày 02/10, sau đó hồi phục lên 4/5 ngày 04/10), đặc trưng cho nhồi máu lỗ khuyết tiến triển do tắc nhánh xuyên sâu.',
-      '- Định khu giải phẫu: Tại trụ sau bao trong, bó sợi vận động xếp từ trước ra sau theo thứ tự Tay – Thân – Chân và phần sau tiếp giáp mặt ngoài đồi thị (VPL). Ổ lỗ khuyết nhỏ (~7×9 mm) khu trú đúng phần sau trụ sau bao trong lan sát đồi thị phải gây khiếm khuyết chọn lọc chân trái mà chừa tay, mặt và không có dấu vỏ não.',
-      '- Phản xạ gân gót 1+ và Babinski (-) hai bên dù tổn thương bó tháp là do giai đoạn sớm chuyển tiếp kết hợp bệnh đa dây thần kinh ĐTĐ làm suy giảm cung phản xạ ngoại biên ở ngọn chi dưới.',
-      '- Cơn nặng đầu thái dương ngày 02/10 không dữ dội kiểu sét đánh, không nôn ói, dấu màng não (-), đi kèm HA tăng phản ứng 150/90 mmHg và đã tự hết: phù hợp đau đầu mạch máu – phản ứng huyết động trong pha tiến triển nhồi máu não.',
-      '2. Biện luận chẩn đoán phân biệt:',
-      '- Xuất huyết não lượng nhỏ: cùng khởi phát đột ngột trên nền THA và có đau đầu, nhưng bệnh nhân tỉnh táo GCS 15, không nôn, dấu màng não (-); cần CT sọ não để loại trừ chắc chắn.',
-      '- Nhồi máu não diện rộng vỏ – dưới vỏ: ít nghĩ vì không liệt mặt/tay, không dấu vỏ não bán cầu phải.',
-      '- TIA: không phù hợp vì triệu chứng kéo dài > 24 giờ không hồi phục hoàn toàn và có ổ nhồi máu trên CT.',
-      '- Bệnh lý rễ L4–S1 / tổn thương tủy sống: không đau lưng lan rễ, Lasègue (-) hai bên, không rối loạn cơ tròn, không mức cảm giác thân mình.',
-      '- Giả đột quỵ (hạ đường huyết, liệt Todd, u não/tụ máu DMC): không phù hợp diễn tiến lâm sàng và hình ảnh học.',
-      '3. Bệnh lý đi kèm: Đa dây thần kinh ngoại biên do ĐTĐ 15 năm; Hội chứng ống cổ tay hai bên (Tinel [+], Phalen [+]); Thiếu máu nhẹ (nghi thiếu máu bệnh mạn tính, bệnh thận ĐTĐ, xuất huyết rỉ rả hoặc thiếu vitamin B12 do Metformin kéo dài).',
-    ].join('\n'),
-    proposedLabs: {
-      imaging: [
-        '- CT Scan sọ não không cản quang (đối chiếu phim; chỉ chụp lại CT hoặc MRI sọ não nếu diễn tiến xấu thêm).',
-        '- X-quang ngực thẳng.',
-      ].join('\n'),
-      bloodUrine: [
-        '- Tổng phân tích tế bào máu ngoại vi (CTM).',
-        '- Sinh hóa máu: Glucose tĩnh mạch, HbA1c, AST, ALT, Ure, Creatinin, ước tính eGFR, điện giải đồ (Na+, K+, Cl-), bilan lipid máu lúc đói (Cholesterol TP, LDL-C, HDL-C, Triglyceride).',
-        '- Đông máu cơ bản (PT, INR, aPTT), Tổng phân tích nước tiểu (TPTNT).',
-        '- Bổ sung chuyên biệt: uACR (albumin/creatinin niệu), Ferritin, sắt huyết thanh, hồng cầu lưới, Vitamin B12 và tìm máu ẩn trong phân (FOBT) để làm rõ nguyên nhân thiếu máu nhẹ khi dùng DAPT.',
-      ].join('\n'),
-      functional: [
-        '- Điện tâm đồ (ECG) 12 chuyển đạo (tầm soát rung nhĩ, thiếu máu cơ tim).',
-        '- Siêu âm Doppler động mạch cảnh – đốt sống hai bên ngoài sọ.',
-        '- Siêu âm Doppler tim màu qua thành ngực.',
-        '- Đo điện cơ đồ – dẫn truyền thần kinh (NCS/EMG) ngoại trú sau khi đột quỵ ổn định.',
-      ].join('\n'),
-      selectedKeys: [
-        'ctm',
-        'biochem',
-        'electrolytes',
-        'lipid',
-        'coag',
-        'urinalysis',
-        'ct_brain',
-        'cxr',
-        'doppler_carotid',
-        'echo',
-        'ecg',
-      ],
-    },
-    labResults: {
-      tables: [
-        {
-          id: 'tbl_ntk_ctm',
-          proposalKey: 'ctm',
-          title: 'Tổng phân tích tế bào máu ngoại vi (CTM)',
-          subtitle: '10h11 ngày 02/10/2026 — Khoa Xét nghiệm',
-          rows: [
-            { id: 'r_wbc', name: 'WBC', value: '6,65', unit: 'K/µL', reference: '4,0 – 10,0', note: 'Bình thường' },
-            { id: 'r_neu', name: 'Neu', value: '3,69', unit: 'K/µL', reference: '2,5 – 7,0', note: '55,4% — Bình thường' },
-            { id: 'r_lym', name: 'Lym', value: '2,12', unit: 'K/µL', reference: '1,0 – 4,8', note: '31,9% — Bình thường' },
-            { id: 'r_mono', name: 'Mono', value: '0,65', unit: 'K/µL', reference: '0,0 – 0,9', note: '9,8% — Bình thường' },
-            { id: 'r_eos', name: 'Eos', value: '0,14', unit: 'K/µL', reference: '0,0 – 0,7', note: '2,1% — Bình thường' },
-            { id: 'r_baso', name: 'Baso', value: '0,03', unit: 'K/µL', reference: '0,0 – 0,2', note: '0,5% — Bình thường' },
-            { id: 'r_ig', name: 'IG', value: '0,02', unit: 'K/µL', reference: '0,0 – 0,1', note: '0,3% — Bình thường' },
-            { id: 'r_rbc', name: 'RBC', value: '3,76', unit: 'M/µL', reference: '4,0 – 5,4', note: 'Giảm' },
-            { id: 'r_hgb', name: 'Hgb', value: '11,0', unit: 'g/dL', reference: '12,2 – 15,4', note: 'Giảm nhẹ' },
-            { id: 'r_hct', name: 'Hct', value: '32,2', unit: '%', reference: '38 – 54', note: 'Giảm' },
-            { id: 'r_mcv', name: 'MCV', value: '85,6', unit: 'fL', reference: '80 – 98', note: 'Đẳng bào' },
-            { id: 'r_mch', name: 'MCH', value: '29,3', unit: 'pg', reference: '27 – 33,6', note: 'Đẳng sắc' },
-            { id: 'r_mchc', name: 'MCHC', value: '34,2', unit: 'g/dL', reference: '32,3 – 35,7', note: 'Đẳng sắc' },
-            { id: 'r_rdw', name: 'RDW-CV', value: '12,3', unit: '%', reference: '11,6 – 14,8', note: 'Bình thường' },
-            { id: 'r_plt', name: 'PLT', value: '226', unit: 'K/µL', reference: '150 – 400', note: 'Bình thường' },
-            { id: 'r_mpv', name: 'MPV', value: '9,5', unit: 'fL', reference: '5,0 – 9,0', note: 'Tăng nhẹ' },
-          ],
-        },
-        {
-          id: 'tbl_ntk_sh',
-          proposalKey: 'biochem',
-          title: 'Sinh hóa máu & Chức năng gan – thận',
-          subtitle: '14h19 ngày 02/10/2026 — Khoa Xét nghiệm',
-          rows: [
-            { id: 'r_glu', name: 'Glucose tĩnh mạch', value: '7,79', unit: 'mmol/L', reference: '3,9 – 5,59', note: 'Tăng (ĐTĐ: ≥ 7,0)' },
-            { id: 'r_hba1c', name: 'HbA1c', value: '8,1', unit: '%', reference: '< 7,0', note: 'Kiểm soát ĐTĐ chưa đạt mục tiêu' },
-            { id: 'r_ast', name: 'AST (GOT)', value: '17,7', unit: 'U/L', reference: '< 37', note: 'Bình thường' },
-            { id: 'r_alt', name: 'ALT (GPT)', value: '12,2', unit: 'U/L', reference: '< 41', note: 'Bình thường' },
-            { id: 'r_ure', name: 'Ure', value: '6,1', unit: 'mmol/L', reference: '2,8 – 7,2', note: 'Bình thường' },
-            { id: 'r_cre', name: 'Creatinin', value: '96', unit: 'µmol/L', reference: '62 – 106', note: 'Bình thường' },
-            { id: 'r_egfr', name: 'eGFR (CKD-EPI)', value: '74', unit: 'mL/phút/1,73m²', reference: '>= 60', note: 'Giảm nhẹ theo tuổi (> 60)' },
-          ],
-        },
-        {
-          id: 'tbl_ntk_ion',
-          proposalKey: 'electrolytes',
-          title: 'Điện giải đồ (Ion đồ)',
-          subtitle: '02/10/2026 — Khoa Xét nghiệm',
-          rows: [
-            { id: 'r_na', name: 'Na+', value: '138', unit: 'mmol/L', reference: '135 – 145', note: 'Bình thường' },
-            { id: 'r_k', name: 'K+', value: '4,1', unit: 'mmol/L', reference: '3,5 – 5,0', note: 'Bình thường' },
-            { id: 'r_cl', name: 'Cl-', value: '101', unit: 'mmol/L', reference: '98 – 107', note: 'Bình thường' },
-          ],
-        },
-        {
-          id: 'tbl_ntk_lipid',
-          proposalKey: 'lipid',
-          title: 'Bilan Lipid máu',
-          subtitle: '02/10/2026 — Khoa Xét nghiệm',
-          rows: [
-            { id: 'r_chol', name: 'Cholesterol toàn phần', value: '5,6', unit: 'mmol/L', reference: '< 5,2', note: 'Tăng' },
-            { id: 'r_ldl', name: 'LDL-C', value: '3,6', unit: 'mmol/L', reference: '< 1,8', note: 'Tăng cao so với mục tiêu đột quỵ (< 1,4–1,8)' },
-            { id: 'r_hdl', name: 'HDL-C', value: '1,02', unit: 'mmol/L', reference: '> 1,0', note: 'Giới hạn thấp ở nam' },
-            { id: 'r_tg', name: 'Triglyceride', value: '2,1', unit: 'mmol/L', reference: '< 1,7', note: 'Tăng' },
-          ],
-        },
-        {
-          id: 'tbl_ntk_coag',
-          proposalKey: 'coag',
-          title: 'Đông máu cơ bản',
-          subtitle: '02/10/2026 — Khoa Xét nghiệm',
-          rows: [
-            { id: 'r_pt_s', name: 'PT (giây)', value: '11,8', unit: 'giây', reference: '10,0 – 13,5', note: 'Bình thường' },
-            { id: 'r_pt_pct', name: 'PT (%)', value: '98', unit: '%', reference: '70 – 140', note: 'Bình thường' },
-            { id: 'r_inr', name: 'INR', value: '1,01', unit: '—', reference: '0,8 – 1,2', note: 'Bình thường' },
-            { id: 'r_aptt', name: 'aPTT', value: '28,6', unit: 'giây', reference: '24,0 – 36,0', note: 'Bình thường' },
-          ],
-        },
-        {
-          id: 'tbl_ntk_tptnt',
-          proposalKey: 'urinalysis',
-          title: 'Tổng phân tích nước tiểu (TPTNT)',
-          subtitle: '02/10/2026 — Khoa Xét nghiệm',
-          rows: [
-            { id: 'r_u_glu', name: 'Glucose niệu', value: 'Dương tính (+)', unit: '—', reference: 'Âm tính', note: 'Đường niệu dương tính' },
-            { id: 'r_u_pro', name: 'Protein niệu', value: 'Âm tính (-)', unit: '—', reference: 'Âm tính', note: 'Chưa ghi nhận đạm niệu đại thể' },
-            { id: 'r_u_hc', name: 'Hồng cầu niệu (HC)', value: 'Âm tính (-)', unit: '—', reference: 'Âm tính', note: 'Bình thường' },
-            { id: 'r_u_bc', name: 'Bạch cầu niệu (BC)', value: 'Âm tính (-)', unit: '—', reference: 'Âm tính', note: 'Bình thường' },
-          ],
-        },
-      ],
-      imagingItems: [
-        {
-          id: 'img_ntk_ct',
-          proposalKey: 'ct_brain',
-          modality: 'CT Scan',
-          title: 'CT Scan sọ não không cản quang',
-          date: '01/10/2026',
-          resultText: [
-            '- Ghi nhận ổ giảm đậm độ kích thước nhỏ (~7×9 mm, < 15 mm), bờ tương đối rõ tại vùng phần sau trụ sau bao trong – cạnh ngoài đồi thị bán cầu phải.',
-            '- Không thấy hình ảnh xuất huyết nội sọ hay xuất huyết dưới nhện; không phù não lan rộng, không hiệu ứng choán chỗ, đường giữa không lệch.',
-            '- Nhận xét: Tổn thương nhỏ < 15 mm tại phần sau trụ sau bao trong – cạnh đồi thị phải tương xứng hoàn toàn với biểu hiện yếu và giảm cảm giác chân trái trên lâm sàng.',
-          ].join('\n'),
-          caption: 'Phim CT Scan sọ não không cản quang (bổ sung ảnh phim nếu có)',
-          pendingImage: false,
-        },
-        {
-          id: 'img_ntk_cxr',
-          proposalKey: 'cxr',
-          modality: 'X-quang',
-          title: 'X-quang ngực thẳng',
-          date: '02/10/2026',
-          resultText:
-            'Bóng tim không to, chỉ số tim/lồng ngực trong giới hạn bình thường, phế trường hai bên sáng đều, không tổn thương nhu mô hay tràn dịch màng phổi.',
-          pendingImage: false,
-        },
-        {
-          id: 'img_ntk_carotid',
-          proposalKey: 'doppler_carotid',
-          modality: 'Siêu âm',
-          title: 'Siêu âm Doppler động mạch cảnh – đốt sống hai bên',
-          date: '02/10/2026',
-          resultText: [
-            '- Động mạch cảnh chung, trong, ngoài hai bên thành mạch dày không đều, xơ vữa vôi hóa chưa gây tắc hẹp có ý nghĩa.',
-            '- Doppler hệ động mạch cảnh – đốt sống: flow (+), phổ đơn pha, không ổ tăng vận tốc khu trú.',
-            '- Kết luận: Xơ vữa vôi hóa động mạch cảnh 2 bên; hiện chưa thấy tắc hẹp có ý nghĩa động mạch cảnh – đốt sống 2 bên.',
-          ].join('\n'),
-          pendingImage: false,
-        },
-        {
-          id: 'img_ntk_echo',
-          proposalKey: 'echo',
-          modality: 'Siêu âm',
-          title: 'Siêu âm Doppler tim màu qua thành ngực',
-          date: '02/10/2026',
-          resultText: [
-            '- Các buồng tim không dày dãn (VLT 12/15 mm, TT 45/31 mm, Nhĩ trái 33 mm, ĐMC gốc 32 mm).',
-            '- Chức năng tâm thu thất trái bảo tồn EF # 56%, FS 28%; chức năng tâm thu thất phải bình thường TAPSE # 21 mm; không rối loạn vận động vùng.',
-            '- Van tim xơ hóa, hở van hai lá < 1/4, hở van ba lá nhẹ PAPs 21 mmHg (không tăng áp động mạch phổi), không tràn dịch màng ngoài tim, không thấy huyết khối buồng tim.',
-          ].join('\n'),
-          pendingImage: false,
-        },
-        {
-          id: 'img_ntk_ecg',
-          proposalKey: 'ecg',
-          modality: 'ECG',
-          title: 'Điện tâm đồ (ECG) 12 chuyển đạo',
-          date: '02/10/2026',
-          resultText:
-            'Nhịp xoang đều 80 lần/phút, không ghi nhận rung nhĩ, không biến đổi ST-T gợi ý thiếu máu cơ tim cấp.',
-          pendingImage: false,
-        },
-      ],
-      summaryNote:
-        'CTM ghi nhận thiếu máu nhẹ đẳng sắc đẳng bào (Hgb 11,0 g/dL, MCV 85,6 fL, MCH 29,3 pg) cần tầm soát thêm nguyên nhân. Đường huyết 7,79 mmol/L kèm HbA1c 8,1% kiểm soát chưa đạt; LDL-C 3,6 mmol/L và TG 2,1 mmol/L rối loạn lipid máu hỗn hợp; men gan bình thường thuận lợi khởi trị statin cường độ cao; eGFR ~74 mL/phút/1,73m² an toàn duy trì Metformin. Các thăm dò tim mạch và mạch máu loại trừ hẹp ĐM cảnh có ý nghĩa và nguồn thuyên tắc từ tim, củng cố chẩn đoán nhồi máu não lỗ khuyết do bệnh mạch máu nhỏ (TOAST).',
-    },
-    finalDiagnosis: {
-      primary:
-        'Nhồi máu não cấp bán cầu phải thể lỗ khuyết (khiếm khuyết vận động – cảm giác chân trái, tổn thương phần sau trụ sau bao trong – cạnh ngoài đồi thị phải) do bệnh mạch máu nhỏ (TOAST), nhập viện giờ thứ 27 ngoài cửa sổ tái tưới máu (ngày thứ 3 nằm viện / ngày thứ 4 của bệnh), mức độ nhẹ (NIHSS 3 → 1 điểm, mRS 3 → 2 điểm, GUSS 20/20), chưa biến chứng.',
-      secondary:
-        'Đái tháo đường típ 2 (15 năm) biến chứng đa dây thần kinh ngoại biên hai bàn chân; Hội chứng ống cổ tay hai bên; Tăng huyết áp; Rối loạn lipid máu hỗn hợp; Xơ vữa vôi hóa động mạch cảnh hai bên chưa hẹp có ý nghĩa; Thiếu máu nhẹ đẳng sắc đẳng bào (Hb 11,0 g/dL) chưa rõ nguyên nhân.',
-      icdCode:
-        'I63.5 | Kèm: E11.4†, G63.2*, G56.0, I10, E78.2, I70.8, D64.9',
-      icdItems: [
-        { code: 'I63.5', name: 'Nhồi máu não không xác định do tắc hay hẹp ở động mạch não', role: 'primary' },
-        { code: 'E11.4†', name: 'Bệnh đái tháo đường không phụ thuộc insuline (Có biến chứng thần kinh)', role: 'secondary' },
-        { code: 'G63.2*', name: 'Bệnh đa dây thần kinh do đái tháo đường (E10-E14 với ký tự thứ tự chung là .4†)', role: 'secondary' },
-        { code: 'G56.0', name: 'Hội chứng ống cổ tay', role: 'secondary' },
-        { code: 'I10', name: 'Bệnh lý tăng huyết áp', role: 'secondary' },
-        { code: 'E78.2', name: 'Tăng lipid máu hỗn hợp', role: 'secondary' },
-        { code: 'I70.8', name: 'Xơ vữa động mạch khác', role: 'secondary' },
-        { code: 'D64.9', name: 'Thiếu máu không đặc hiệu', role: 'secondary' },
-      ],
-    },
-    treatment: {
-      principles: [
-        '- Nhập viện giờ thứ 27 và nhồi máu lỗ khuyết mạch máu nhỏ → không có chỉ định tái tưới máu.',
-        '- Kháng kết tập tiểu cầu kép (DAPT) ngắn hạn 21 ngày cho đột quỵ nhẹ không do tim (NIHSS = 3 ≤ 3), sau đó chuyển đơn trị lâu dài; theo dõi sát chảy máu trên nền thiếu máu nhẹ.',
-        '- Statin cường độ cao đạt mục tiêu LDL-C < 1,4–1,8 mmol/L và giảm ≥ 50% so với nền.',
-        '- Quản lý huyết áp: tôn trọng HA cho phép 24–48 giờ đầu (< 220/120 mmHg), tái dùng hạ áp đường uống hướng tới < 130/80 mmHg, ưu tiên ACEi hoặc ARB bảo vệ thận ĐTĐ khi ngoại trú, tránh tụt HA tư thế.',
-        '- Kiểm soát đường huyết an toàn nội viện, hướng mục tiêu lâu dài HbA1c < 7,0%; chăm sóc bàn chân ĐTĐ, nẹp cổ tay ban đêm và phục hồi chức năng sớm.',
-      ].join('\n'),
-      specificDrugs: [
-        'Định hướng đơn thuốc & tối ưu hóa điều trị:',
-        '1. Kháng kết tập tiểu cầu: Aspirin 81 mg 1 viên uống sáng + Clopidogrel 75 mg 1 viên uống sáng — giới hạn DAPT đúng 21 ngày, sau đó chuyển đơn trị (Clopidogrel 75 mg/ngày hoặc Aspirin 81 mg/ngày); cân nhắc PPI nếu có yếu tố nguy cơ XHTH.',
-        '2. Statin: Nâng lên Statin cường độ cao (Atorvastatin 40 mg hoặc Rosuvastatin 20 mg buổi tối), kiểm tra lại bilan lipid và men gan sau 4–12 tuần.',
-        '3. Hạ áp: Amlodipine 5 mg 1 viên uống sáng (theo dõi HA tư thế đứng); khi ổn định ngoại trú và có uACR ưu tiên chuyển sang ACEi tác dụng dài hoặc ARB.',
-        '4. Đái tháo đường: Metformin XR 750 mg 1 viên sáng + Gliclazide MR 30 mg 1 viên sáng ngay bữa ăn (eGFR ~74 an toàn duy trì Metformin); theo dõi sát hạ đường huyết, ngoại trú cân nhắc phối hợp SGLT2i bảo vệ tim mạch – thận.',
-      ].join('\n'),
-      careNutrition: [
-        '- Chăm sóc bàn chân ĐTĐ: kiểm tra bàn chân hằng ngày tìm vết trầy xước, rửa nước ấm lau khô kẽ ngón, mang dép quai hậu vừa khít tránh tuột rớt.',
-        '- Hội chứng ống cổ tay hai bên: hạn chế gập – duỗi hoặc tì đè cổ tay kéo dài, mang nẹp cổ tay tư thế trung tính ban đêm.',
-        '- Dinh dưỡng: GUSS 20/20 (nuốt an toàn) → ăn đường miệng chế độ bệnh lý ĐTĐ, giảm muối (< 5 g/ngày), giảm chất béo bão hòa, tăng rau xanh, đủ đạm và nước.',
-        '- Phòng ngừa biến chứng nằm lâu: xoay trở, vận động sớm tại giường, theo dõi phân hằng ngày.',
-      ].join('\n'),
-      rehab: [
-        '- Vật lý trị liệu (PT): Tập vận động chủ động có trợ giúp chuyển sang kháng lực tăng dần cơ lực chân trái (đã đạt 4/5); tập ngồi vững, đứng thăng bằng và tập đi với giày dép chắc chắn/người đỡ nhẹ (chú ý nguy cơ té ngã do mất cảm giác bản thể hai bàn chân).',
-        '- Hoạt động trị liệu (OT): Duy trì vận động tinh vi hai tay (tránh quá tải cổ tay) và luyện tập độc lập sinh hoạt hằng ngày (ADL).',
-      ].join('\n'),
-    },
-    prognosis: {
-      near: 'Tốt về sinh tồn và phục hồi vận động (ổ nhồi máu lỗ khuyết nhỏ ~7×9 mm, GCS 15, GUSS 20/20, sức cơ chân trái cải thiện 2+/5–3-/5 lên 4/5 sau 2 ngày, NIHSS 3 → 1 điểm). Cần phòng ngừa té ngã và theo dõi nguyên nhân thiếu máu nhẹ Hb 11,0 g/dL khi dùng DAPT.',
-      far: 'Khả năng đi lại và sinh hoạt độc lập cao (kỳ vọng mRS 0–1 điểm sau 3 tháng nếu tập PHCN đều); tuy nhiên nguy cơ tái phát đột quỵ và tiến triển biến chứng mạch máu nhỏ vẫn mức trung bình – cao nếu không kiểm soát chặt HbA1c (< 7,0%), LDL-C (< 1,4–1,8 mmol/L) và huyết áp lâu dài.',
-    },
-    prevention: [
-      '- Bổ sung tầm soát trước/khi xuất viện: uACR niệu, Ferritin, sắt huyết thanh, hồng cầu lưới, FOBT tìm máu ẩn trong phân, Vitamin B12 và khám đáy mắt định kỳ ĐTĐ.',
-      '- Giáo dục bệnh nhân và gia đình: tuyệt đối không tự ý ngưng thuốc; nhớ mốc chuyển từ DAPT sang đơn trị sau đúng 21 ngày; trang bị máy đo HA và đường huyết mao mạch tại nhà; nhận biết dấu hiệu đột quỵ tái phát (F.A.S.T.), hạ đường huyết và xuất huyết tiêu hóa.',
-      '- Tái khám sau xuất viện 2 tuần (đánh giá HA, chuyển đơn trị ngày thứ 21, xem kết quả bilan thiếu máu và uACR) và sau 4–12 tuần (kiểm tra lại HbA1c, LDL-C, men gan, đo EMG/NCS hai tay và hai chân).',
-    ].join('\n'),
   };
 }

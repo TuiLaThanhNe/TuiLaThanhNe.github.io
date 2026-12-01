@@ -30,11 +30,13 @@ import {
 import {
   COMMON_COMORBIDITIES,
   createEmptyClinicalSigns,
+  isSubspecialty,
   LAB_PRESETS,
   NORMAL_DEFAULTS,
   PROPOSED_LAB_CATALOG,
   QUICK_SNIPPETS,
   SPECIALTY_LABELS,
+  SPECIALTY_SHORT_LABELS,
   SUBSPECIALTIES_CATALOG,
   type ComorbidityTemplate,
   type ProposedLabCatalogItem,
@@ -50,7 +52,6 @@ import type {
   NgoaiSpecialtyData,
   NhiSpecialtyData,
   SanSpecialtyData,
-  Specialty,
   SubspecialtyId,
 } from '../types/record';
 import { calculateBmiAsia, calculateEddFromLmp, generateAutoSummary } from '../utils/clinical';
@@ -93,13 +94,6 @@ const STEPS: StepDefinition[] = [
 function HistoryIconFallback({ className }: { className?: string }) {
   return <ClipboardList className={className} />;
 }
-
-const SPECIALTY_SHORT_BADGE: Record<Specialty, string> = {
-  noi: 'Nội',
-  ngoai: 'Ngoại',
-  san: 'Sản',
-  nhi: 'Nhi',
-};
 
 interface TextFieldProps {
   label: string;
@@ -747,7 +741,7 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                         : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300'
                     }`}
                   >
-                    {SPECIALTY_SHORT_BADGE[record.specialty]}
+                    {SPECIALTY_SHORT_LABELS[record.specialty]}
                   </span>
                 ) : null}
               </button>
@@ -1769,6 +1763,32 @@ export const RecordForm: React.FC<RecordFormProps> = ({
                 rows={2}
                 snippets={QUICK_SNIPPETS.nhi}
               />
+            </SectionPanel>
+          ) : null}
+
+          {isSubspecialty(record.specialty) ? (
+            <SectionPanel
+              title={`Chuyên khoa lẻ: ${SPECIALTY_LABELS[record.specialty]}`}
+              subtitle="Khám tổng quát & cơ quan thực hiện ở Bước 4; biểu mẫu chuyên sâu được bật bên dưới"
+              action={
+                <button
+                  type="button"
+                  onClick={() => goToStep(3)}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Stethoscope className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                  <span>Quay lại Khám lâm sàng</span>
+                </button>
+              }
+            >
+              <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-4 text-sm text-cyan-950 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-cyan-100">
+                <p className="font-semibold">
+                  Bạn đang chọn chuyên khoa lẻ {SPECIALTY_LABELS[record.specialty]}.
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-cyan-900/90 dark:text-cyan-200/90">
+                  Biểu mẫu khám chuyên sâu tương ứng đã được tự động bật ngay bên dưới. Bạn có thể bổ sung thêm hoặc bật kết hợp các chuyên khoa lẻ khác nếu người bệnh có bệnh lý phối hợp.
+                </p>
+              </div>
             </SectionPanel>
           ) : null}
 

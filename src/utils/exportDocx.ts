@@ -621,17 +621,21 @@ function buildSpecialtyExamSection(record: MedicalRecord): FileChild[] {
     ];
   }
 
-  // Nhi khoa
-  const d = specialtyData.nhi;
-  return [
-    subHeading('6.3. Khám & Ghi nhận Nhi khoa'),
-    ...bulletItem('Tiền căn sản khoa / Chu sinh', d.perinatalHistory),
-    ...bulletItem('Cân nặng lúc sinh', d.birthWeight),
-    ...bulletItem('Dinh dưỡng', d.nutrition),
-    ...bulletItem('Tiêm chủng', d.immunization),
-    ...bulletItem('Phát triển tâm thần – vận động', d.psychomotor),
-    ...bulletItem('Đánh giá tăng trưởng', d.growthAssessment),
-  ];
+  if (specialty === 'nhi') {
+    // Nhi khoa
+    const d = specialtyData.nhi;
+    return [
+      subHeading('6.3. Khám & Ghi nhận Nhi khoa'),
+      ...bulletItem('Tiền căn sản khoa / Chu sinh', d.perinatalHistory),
+      ...bulletItem('Cân nặng lúc sinh', d.birthWeight),
+      ...bulletItem('Dinh dưỡng', d.nutrition),
+      ...bulletItem('Tiêm chủng', d.immunization),
+      ...bulletItem('Phát triển tâm thần – vận động', d.psychomotor),
+      ...bulletItem('Đánh giá tăng trưởng', d.growthAssessment),
+    ];
+  }
+
+  return [];
 }
 
 function buildClinicalSignsSection(record: MedicalRecord): FileChild[] {
