@@ -1,0 +1,20 @@
+{
+  "name": "Bệnh Án Pro Max",
+  "short_name": "Bệnh Án",
+  "description": "Soạn thảo, quản lý và xuất bệnh án y khoa 17 mục chuẩn ĐH KHSK khổ A4",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0891B2",
+  "background_color": "#F0F9FF",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

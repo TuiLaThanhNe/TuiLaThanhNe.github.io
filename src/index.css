@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-app: #f0f9ff;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #e0f2fe;
+  --bg-elevated: #f8fafc;
+  --border-subtle: #bae6fd;
+  --border-strong: #7dd3fc;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --accent-primary: #0891b2;
+  --accent-secondary: #0ea5e9;
+  --accent-soft: #cffafe;
+  --accent-contrast: #ffffff;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --success: #059669;
+  --paper-shadow: 0 10px 30px -10px rgba(8, 145, 178, 0.18);
+}
+
+.dark {
+  --bg-app: #08131d;
+  --bg-surface: #0f1f2e;
+  --bg-surface-muted: #152a3d;
+  --bg-elevated: #122436;
+  --border-subtle: #1e3a52;
+  --border-strong: #295273;
+  --text-primary: #e2e8f0;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-primary: #22d3ee;
+  --accent-secondary: #38bdf8;
+  --accent-soft: rgba(34, 211, 238, 0.14);
+  --accent-contrast: #04131c;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --success: #34d399;
+  --paper-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+@layer base {
+  html {
+    font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text-primary);
+    background-color: var(--bg-app);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+  }
+}
+
+/* Tờ bệnh án chuẩn A4 (màn hình + bản in) */
+.a4-sheet {
+  font-family: "Times New Roman", "Noto Serif", Times, serif;
+  font-size: 13pt;
+  line-height: 1.3;
+  color: #111827;
+  background-color: #ffffff;
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 20mm 20mm 20mm 30mm;
+  box-sizing: border-box;
+  box-shadow: var(--paper-shadow);
+  overflow-wrap: break-word;
+}
+
+.a4-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.a4-sheet tr,
+.a4-sheet img,
+.a4-sheet figure,
+.a4-sheet .avoid-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.a4-sheet h1,
+.a4-sheet h2,
+.a4-sheet h3 {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.print-only {
+  display: none;
+}
+
+/* Quy tắc in khổ A4 theo chuẩn ĐH KHSK (lề trên/phải/dưới 20mm, lề trái 30mm) */
+@page {
+  size: A4;
+  margin: 20mm 20mm 20mm 30mm;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  main,
+  section,
+  .print-container {
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .a4-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "Times New Roman", "Noto Serif", Times, serif !important;
+    font-size: 13pt !important;
+    line-height: 1.3 !important;
+  }
+
+  .a4-sheet table,
+  .a4-sheet tr,
+  .a4-sheet img,
+  .a4-sheet figure,
+  .a4-sheet .avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .a4-sheet h1,
+  .a4-sheet h2,
+  .a4-sheet h3 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+}
